@@ -4,13 +4,21 @@
 
 Aarav and Ananya’s winter reception in New Delhi has 40 tables and 400 seats. The organizer has already told 396 guests where to sit. Four Mehtas have just confirmed, including Nirmala, who needs wheelchair access. How many people need new table numbers?
 
-## Try Slice 3
+## Try Slice 4
 
-1. Open the demo in a fresh private window. Start with **396 of 400** seats filled. The first visit can take several seconds while Lambda starts. The 40 round tables show heated, sheltered and doorway zones. Flame symbols mark the heaters. Wheelchair badges mark accessible tables. A dashed empty circle is a free seat. Choose **Open seats** to isolate Genda and Gulab, then clear the filter. Tap a table to inspect its guests. Seat dots show occupancy, not a fixed chair assignment.
+1. Open the demo in a fresh private window. Press **Try the sample wedding** to seat **396 of 400** guests. The first plan can take several seconds while the browser connects and Lambda processes the request. The 40 round tables show heated, sheltered and doorway zones. Flame symbols mark the heaters. Wheelchair badges mark accessible tables. A dashed empty circle is a free seat. Choose **Open seats** to isolate Genda and Gulab, then clear the filter. Tap a table to inspect its guests. Seat dots show occupancy. Each guest is assigned to a table.
 2. Choose **Add late RSVP**. The four Mehtas join Genda. Vijay Sethi moves to Gulab. The other 395 guests keep their tables. The arrow follows the space outside the chairs. The side panel lists all moves and their reasons. Select **Replay move** for the two-table close-up. Compare **Before** and **After**, then select **Full map**. Replay uses the versions already in the browser and makes no API request. Reduced-motion mode keeps the static arrow and comparisons.
 3. Choose **Test a conflict** under **Plan check**. This sends a separate fictional list of 13 guests needing wheelchair access to the same solver. There are 12 spaces. The API returns HTTP 422 before writing an event. Go back to the wedding or reload to see both versions still intact.
 4. **Proven optimal** means the solver proved no valid plan scores better. **Best found** means the plan is valid and optimality is unproven. These labels follow the displayed version, including the replay comparison. An infeasible request gets a conflict explanation instead.
 5. Switch between **V1 · Original** and **V2 · After RSVP**. Search by guest, family, table, ID or zone. **Save JSON** downloads the selected version without its access key. A reload retrieves the latest version from DynamoDB. **Reset demo** shows V1 again. Select **20-guest demo** in the menu for the smaller wedding.
+
+### Read the result
+
+The result banner uses the difference in guest counts, the returned move list, the quality label and Lambda’s solver duration. The browser independently checks the returned assignments. For the 400-guest sample that means 400 valid table assignments, 40 seat limits, 40 wheelchair limits and 30 separation rules. Together these give 510 checks. Heater proximity is a preference and appears separately. The manual comparison makes no estimate of minutes saved or solver iterations.
+
+**Powered by AWS** shows the selected version's solver time and saved DynamoDB version. API Gateway's ID belongs to the latest successful plan request in this tab, including a read after refresh. Switching versions and replaying a move reuse the saved data. The ID stays the same during those actions. The solver clock excludes worker startup, networking and storage. End-to-end measurements appear below.
+
+The page explains slow solves and offers recovery for expired, empty or incomplete plans. A single retry after a gateway rate-limit response is safe. There is no automatic repeat after a dropped POST. After losing the connection, keep the tab open to inspect the plan and replay saved moves. Wait for connectivity before refreshing.
 
 ### Bring a fictional guest list
 
@@ -114,6 +122,7 @@ PW_DIR=$(mktemp -d)
 npm install --prefix "$PW_DIR" --ignore-scripts playwright
 NODE_PATH="$PW_DIR/node_modules" node scripts/test-browser.cjs
 NODE_PATH="$PW_DIR/node_modules" node scripts/test-mobile.cjs
+NODE_PATH="$PW_DIR/node_modules" node scripts/test-reliability.cjs
 ```
 
 To check the live deployment with the same temporary Playwright installation, run the following in the same terminal. Both tests start Chrome with a fresh, isolated browser context. They use synthetic guest lists that expire under the demo's normal retention policy.
@@ -122,22 +131,47 @@ To check the live deployment with the same temporary Playwright installation, ru
 URL=https://main.dvlydevvmrie2.amplifyapp.com
 NODE_PATH="$PW_DIR/node_modules" node scripts/test-browser.cjs "$URL"
 NODE_PATH="$PW_DIR/node_modules" node scripts/test-mobile.cjs "$URL"
+NODE_PATH="$PW_DIR/node_modules" node scripts/rehearse.cjs "$URL" 10
 ```
 
 The browser test checks map counts, accessibility and zone filters, table details, guest search, arrow clearance, replay without API calls, CSV import, both quality labels, saved versions before and after the impossible case, JSON download and both samples. The mobile test uses an emulated 375 × 812 touch viewport. It checks the map, guest details, move replay, conflict explanation and list for horizontal overflow.
 
+The local reliability check injects offline mode, a dropped request, rate limiting, an empty CSV, incomplete data and expiry. The rehearsal script launches a clean Chrome context per run, cycling 1440 × 900, 1920 × 1080 and 375 × 812. It accepts 1 to 10 runs and defaults to one. Each successful rehearsal creates one synthetic event with two versions. Run the scripts sequentially to avoid competing for the same gateway limit.
+
+### Recording checklist
+
+1. Open a new private window at the [live site](https://main.dvlydevvmrie2.amplifyapp.com) and wait for the invitation. A reload of an existing plan will resume it.
+2. About 30 seconds before recording, run the following command once. The tiny problem exercises the same Lambda without creating an event. Look for `OPTIMAL` and `"x": 3`. A warm worker can still be recycled.
+
+```sh
+curl -fsS https://9jsiciwb12.execute-api.ap-southeast-2.amazonaws.com/smoke
+```
+
+3. Start with **Try the sample wedding** → **Add late RSVP**. Read the result banner. Point out Genda, Vijay’s move, and the version change. Choose **Replay move** → **Before** → **After** → **Full map**.
+4. Show the 510 checks, then **Test a conflict** → **Back to my plan**. The shortage is intentional. The original plan and its update remain available.
+5. Open [CloudWatch Logs in Sydney](https://ap-southeast-2.console.aws.amazon.com/cloudwatch/home?region=ap-southeast-2#logsV2:log-groups/log-group/$252Faws$252Flambda$252Fmehfil-slice1-Solver-oLtvvWeE80qo) → **Search all log streams**. Choose **Last 15 minutes**, filter for `{ $.moves = 1 }` and find the RSVP record with the displayed solver duration, 400 guests and version 2. The group is `/aws/lambda/mehfil-slice1-Solver-oLtvvWeE80qo`. Capture only the aggregate JSON line. Gateway and Lambda request IDs are distinct. Keep credentials and authorization headers out of the recording.
+
 ### Measured on the Sydney deployment
 
-Three sequential runs on 17 December 2026, after a successful smoke test. End-to-end timings include the Python HTTP client, network, Lambda worker and DynamoDB. Solver timing is measured separately. The first visit after an idle period can take longer, so open the demo before recording.
+Measurements from the development machine on 18 December 2026. Each route had a CloudWatch-confirmed cold invocation during scale-out, followed by three warm probes. The timer covers the HTTP request through the full response on an already connected TLS socket. Network conditions and future cold starts can differ.
 
-| Trial | 396 guests over HTTP | 400 guests over HTTP | Initial solver | RSVP solver |
+| Route | Guests | Cold | Lambda initialization | Warm median |
 | --- | ---: | ---: | ---: | ---: |
-| 1 | 2.19 s | 2.49 s | 61.7 ms | 118.7 ms |
-| 2 | 2.21 s | 2.65 s | 56.1 ms | 127.6 ms |
-| 3 | 2.36 s | 2.56 s | 58.0 ms | 119.9 ms |
-| Median | 2.21 s | 2.56 s | 58.0 ms | 119.9 ms |
+| POST /solve | 20 | 1.897 s | 960 ms | 0.403 s |
+| POST /events/{id}/rsvp | 400 | 2.086 s | 764 ms | 2.038 s |
 
-The demo stayed under five seconds for all three late RSVPs. Each moved one returning guest. In the separate HTTP verification, the imported CSV re-solved in 2.51 seconds. These measurements apply to the bundled data. Arbitrary inputs may return best found or time out.
+The live wedding starts with POST /events. Seven network probes to the Sydney API showed a median TCP round trip of approximately 293 ms after DNS. A fresh HTTPS preflight took 971 ms at the median. Neither observed cold request exceeded five seconds, so page load does not trigger a warm-up. The project stays in its [selected AWS Region](https://docs.aws.amazon.com/in_en/accounts/latest/reference/project-regions.html).
+
+All ten post-deployment rehearsals completed in isolated Chrome contexts. The initial ten baseline runs also completed. One baseline browser session reported a missing icon. The post-deployment runs had no unexpected console errors. The deliberate capacity rejection returns HTTP 422.
+
+| Live interaction | Fastest | Median | Slowest |
+| --- | ---: | ---: | ---: |
+| Open site through first plan | 3272 ms | 3430 ms | 7038 ms |
+| Late RSVP through result | 1842 ms | 1859 ms | 2865 ms |
+| Open replay | 40 ms | 50 ms | 65 ms |
+| Conflict through explanation | 1328 ms | 1353 ms | 1365 ms |
+
+The first measurement includes navigation and an immediate click on the sample. Replay timing ends when the close-up opens. The script then waits for the 2.6-second animation, compares both versions and checks that replay made no API calls. All times are observations from this network and these fictional lists. Run 9 at 375 px had the 7.038-second load. Its Lambda invocation was warm and lasted 664 ms. The browser measurement also includes page assets, connection setup, response transfer and rendering. Open the invitation before recording.
 
 ## Deploy to the selected AWS project
 
@@ -206,7 +240,13 @@ The solver minimizes a single integer score with a ten-second maximum. Versioned
 
 ## Costs and cleanup
 
-Use [Billing and Cost Management](https://console.aws.amazon.com/cost-management/) → Budgets → Create budget → Use a template (simplified) → Monthly cost budget. Set a small monthly amount such as USD 5 and an email recipient you monitor. Review the thresholds and create the budget. This sends alerts and does not stop usage. Review the project's credits and plan under [AWS Settings](https://settings.aws.com/) → Billing. [AWS budget template guide](https://docs.aws.amazon.com/cost-management/latest/userguide/budget-templates.html)
+The existing **My Monthly Cost Budget** is USD 5 monthly. It has alerts for 85% actual, 100% actual and 100% forecast. To add an optional earlier notification, follow the [AWS budget editing guide](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-edit.html).
+
+1. Open [Billing and Cost Management](https://console.aws.amazon.com/cost-management/) → **Budgets** → **My Monthly Cost Budget** → **Edit**.
+2. Keep the amount and period. Choose **Next** until **Configure alerts**, then **Add an alert threshold**.
+3. Select **Actual**, enter **50** and choose **% of budgeted amount**. With this budget the threshold is USD 2.50. Enter the verified recipient under **Email recipients**.
+4. Choose **Next** through the remaining screens, review the existing alerts and the new threshold, then **Save**. If adding a new email address, follow the verification link and check **Email verification** in the budget details.
+5. Review the project's credits and plan under [AWS Settings](https://settings.aws.com/) → **Billing**. A budget alert sends a notification. Usage can continue past the threshold.
 
 Keep the live deployment until judging is finished. When you intend to remove it, use the following interactive command and review the deletion prompts, including its companion ECR resources. Check for remaining images or artifacts afterward. The shared SAM managed bucket may support other stacks.
 
