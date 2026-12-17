@@ -26,8 +26,8 @@ Resources:
         ExposeHeaders: [apigw-requestid]
         MaxAge: 600
       DefaultRouteSettings:
-        ThrottlingBurstLimit: 3
-        ThrottlingRateLimit: 1
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
   EventsTable:
     Type: AWS::DynamoDB::Table
     Properties:
