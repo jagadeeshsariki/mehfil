@@ -13,11 +13,18 @@ function App() {
   const [wedding, setWedding] = useState<Wedding>()
   const [index, setIndex] = useState(0)
   const [loading, setLoading] = useState(true)
+  const [slow, setSlow] = useState(false)
   const [error, setError] = useState<Error>()
   const [upload, setUpload] = useState(false)
   const [saved, setSaved] = useState(true)
   const plan = wedding?.plans[index]
   const cloud = !!import.meta.env.VITE_API_URL
+
+  useEffect(()=>{
+    if (!loading) { setSlow(false); return }
+    const id = setTimeout(()=>setSlow(true),4500)
+    return ()=>clearTimeout(id)
+  },[loading])
 
   function select(event: Wedding) {
     setSaved(remember(event))
@@ -72,7 +79,11 @@ function App() {
           <><button onClick={()=>void load(initialEvent)}>Retry</button>
           <button onClick={()=>void load(()=>request({sample:'wedding'}))}>New demo</button></>}
       </div>}
-      <div role="status" className="sr">{loading ? 'Solving' : plan ? plan.guests.length+' seated. '+plan.moved_guests.length+' moved.' : ''}</div>
+      {loading && <div role="status" className={'solving'+(plan?'':' initial-wait')}>
+        <LoaderCircle className="spin"/><span>{slow?'Still solving…':'Solving…'}</span>
+        {slow?'The first solve can take a little longer. You can leave this page open.':plan?'Checking tables and seating rules.':'Finding a table for every guest.'}
+      </div>}
+      <div role="status" className="sr">{!loading && plan ? plan.guests.length+' seated. '+plan.moved_guests.length+' moved.' : ''}</div>
       {plan && wedding ? <>
         <div className="section-head"><h2>Seating plan</h2>
           <Quality plan={plan}/>
@@ -89,7 +100,7 @@ function App() {
         <Planner key={wedding.event_id+index} plan={plan} wedding={wedding} loading={loading} change={()=>show(1-index)}/>
         <footer><Bloom/> <span>Fictional guest lists only · Plan available in this tab for 24 hours</span>
           <span>{cloud?'AWS Lambda':'Local SAM'} · OR-Tools CP-SAT</span></footer>
-      </> : loading && <div className="wait initial"><Bloom/><LoaderCircle className="spin"/> Calculating your seating plan…</div>}
+      </> : null}
     </main>
     {upload && <ImportGuests close={()=>setUpload(false)} select={select}/>}
   </>

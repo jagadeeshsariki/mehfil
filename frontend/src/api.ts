@@ -46,9 +46,15 @@ export async function request(body?: object, session?: Session): Promise<Wedding
   const path = session ? '/events/' + session.event_id + (body ? '/rsvp' : '/plans') : '/events'
   const headers = new Headers({'Content-Type':'application/json'})
   if (session) headers.set('Authorization', 'Bearer ' + session.token)
-  const res = await fetch(api + path, {
+  const send = () => fetch(api + path, {
     method: body ? 'POST' : 'GET', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(30000)
   })
+  let res = await send()
+  // Retry only an explicit rate-limit rejection. A dropped POST may have succeeded.
+  if (res.status === 429) {
+    await new Promise(resolve=>setTimeout(resolve,1300))
+    res = await send()
+  }
   if (res.status === 429) throw Error('The solver is busy. Try again in a few seconds.')
   if (res.status === 404 && !body && session) return request({sample:'wedding'})
   if (!res.headers.get('content-type')?.includes('application/json')) throw Error('Check the API connection and try again.')

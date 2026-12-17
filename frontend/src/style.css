@@ -429,3 +429,10 @@ dialog.table-pop{padding:0;width:min(520px,94vw)}
   .versions{flex-basis:100%}
   .versions button{padding:6px 9px;font-size:12px}
 }
+
+.solving{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;padding:14px;
+  border:1px solid #e3cfb7;color:#68233a;border-radius:12px;background:#fff8e9;margin-top:15px;font-size:14px;text-align:center}
+.solving span{font-weight:750}
+.solving.initial-wait{flex-direction:column;min-height:255px}
+.solving.initial-wait svg{width:32px;height:32px}
+.solving.initial-wait span{font:700 33px var(--serif)}

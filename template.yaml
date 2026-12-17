@@ -23,6 +23,8 @@ Resources:
           - !Sub 'https://main.${Web.DefaultDomain}'
         AllowHeaders: [Content-Type, Authorization]
         AllowMethods: [GET, POST]
+        ExposeHeaders: [apigw-requestid]
+        MaxAge: 600
       DefaultRouteSettings:
         ThrottlingBurstLimit: 3
         ThrottlingRateLimit: 1
