@@ -42,13 +42,33 @@ export class SeatingConflict extends Error {
   }
 }
 
+// Reject incomplete results before replacing a usable plan or its session.
+function complete(plan:Plan) {
+  if (!plan?.guests?.length || !plan.tables?.length || !plan.assignments ||
+      !Array.isArray(plan.moved_guests) || !Array.isArray(plan.never_together) ||
+      !Number.isFinite(plan.metrics?.elapsed_ms) ||
+      !['proven_optimal','best_found'].includes(plan.quality)) return false
+  const ids = new Set(plan.tables.map(t=>t.id))
+  return plan.guests.every(g=>ids.has(plan.assignments[g.id])) &&
+    plan.moved_guests.every(m=>ids.has(m.from) && ids.has(m.to))
+}
+
 export async function request(body?: object, session?: Session): Promise<Wedding> {
   const path = session ? '/events/' + session.event_id + (body ? '/rsvp' : '/plans') : '/events'
   const headers = new Headers({'Content-Type':'application/json'})
   if (session) headers.set('Authorization', 'Bearer ' + session.token)
-  const send = () => fetch(api + path, {
-    method: body ? 'POST' : 'GET', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(30000)
-  })
+  const send = async () => {
+    if (!navigator.onLine) throw Error('You’re offline. Reconnect and try again.')
+    try {
+      return await fetch(api + path, {
+        method: body ? 'POST' : 'GET', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(30000)
+      })
+    } catch (err) {
+      if (err instanceof DOMException && err.name==='TimeoutError')
+        throw Error('The solver took too long. Check your connection and try again.')
+      throw Error('We couldn’t reach the seating service. Check your connection and try again.')
+    }
+  }
   let res = await send()
   // Retry only an explicit rate-limit rejection. A dropped POST may have succeeded.
   if (res.status === 429) {
@@ -56,11 +76,16 @@ export async function request(body?: object, session?: Session): Promise<Wedding
     res = await send()
   }
   if (res.status === 429) throw Error('The solver is busy. Try again in a few seconds.')
-  if (res.status === 404 && !body && session) return request({sample:'wedding'})
+  if (res.status===404 && session) throw Error('This saved wedding is no longer available. Plans expire after 24 hours. Start a new sample or import your CSV again.')
+  if (res.status>=500) throw Error('The seating service is temporarily unavailable. Try again in a moment.')
   if (!res.headers.get('content-type')?.includes('application/json')) throw Error('Check the API connection and try again.')
-  const data = await res.json()
+  const data = await res.json().catch(()=>null)
+  if (!data) throw Error('The seating service sent an empty response. Try again.')
   if (res.status === 422 && data.conflicts?.length) throw new SeatingConflict(data.conflicts)
   if (!res.ok) throw Error(data.conflicts?.slice(0,5).join(' ') || data.error || 'Could not create a plan. Try again.')
+  if (!Array.isArray(data.plans) || !data.plans.length || !data.plans.every(complete) ||
+      !data.event_id || !(session?.token || data.token))
+    throw Error('No complete seating plan arrived. Please try again.')
   return {...data, token: session?.token ?? data.token, requestId:res.headers.get('apigw-requestid'), read:!body}
 }
 

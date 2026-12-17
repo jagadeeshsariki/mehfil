@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CalendarDays, Check, ChevronDown, Download, LoaderCircle, MapPin, Upload, X } from 'lucide-react'
 import './style.css'
@@ -19,6 +19,8 @@ function App() {
   const [slow, setSlow] = useState(false)
   const [error, setError] = useState<Error>()
   const [upload, setUpload] = useState(false)
+  const [offline,setOffline] = useState(!navigator.onLine)
+  const title = useRef<HTMLHeadingElement>(null)
   const [saved, setSaved] = useState(true)
   const plan = wedding?.plans[index]
   const welcome = !restore && !wedding
@@ -29,6 +31,21 @@ function App() {
     return ()=>clearTimeout(id)
   },[loading])
 
+  useEffect(()=>{
+    const update=()=>setOffline(!navigator.onLine)
+    window.addEventListener('online',update)
+    window.addEventListener('offline',update)
+    return ()=>{
+      window.removeEventListener('online',update)
+      window.removeEventListener('offline',update)
+    }
+  },[])
+  useEffect(()=>{
+    if (plan) {
+      title.current?.focus({preventScroll:true})
+      window.scrollTo(0,0)
+    }
+  },[plan])
   function select(event: Wedding) {
     setSaved(remember(event))
     setWedding(event)
@@ -52,7 +69,7 @@ function App() {
     <header><div className="container nav">
       <div className="brand"><Bloom/>Mehfil</div>
       {plan && <label className="source">
-        <select aria-label="Guest list" disabled={loading} value={wedding?.source ?? 'wedding'} onChange={e=>{
+        <select aria-label="Guest list" disabled={loading || offline} value={wedding?.source ?? 'wedding'} onChange={e=>{
           const sample = e.target.value
           void load(()=>request({sample}))
         }}>
@@ -62,14 +79,16 @@ function App() {
         </select>
         <ChevronDown/>
       </label>}
-      <button className="outline" aria-label="Import CSV" disabled={loading} onClick={()=>setUpload(true)}><Upload/> Import <span>CSV</span></button>
+      <button className="outline" aria-label="Import CSV" disabled={loading || offline} onClick={()=>setUpload(true)}><Upload/> Import <span>CSV</span></button>
       {plan && <button className="outline" aria-label="Save JSON" disabled={!plan||loading} onClick={()=>plan&&download(plan)}><Download/> Save <span>JSON</span></button>}
     </div></header>
     <main className="container">
-      {welcome && <Welcome waiting={loading} slow={slow} start={()=>void load(()=>request({sample:'wedding'}))}/>}
+      {offline && <p className="alert" role="status">You’re offline. {plan?
+        'You can still review the open plan. Reconnect for new seating changes.':
+        'Reconnect to load a seating plan.'}</p>}
       {plan && <div className="intro">
         <div>
-          <h1>Aarav <em>&amp;</em> Ananya</h1>
+          <h1 tabIndex={-1} ref={title}>Aarav <em>&amp;</em> Ananya</h1>
           <div className="location"><MapPin/>New Delhi <i/><CalendarDays/>20 Dec 2026 <i/> Winter reception</div>
         </div>
         {plan && <div className="stats">
@@ -78,11 +97,12 @@ function App() {
           <div><strong>{plan.metrics.spare_accessible}</strong>Wheelchair spaces open</div>
         </div>}
       </div>}
-      {error && <div className="alert"><ConflictNotice error={error}/>
+      {error && !offline && <div className="alert"><ConflictNotice error={error}/>
         {plan ? <button className="icon" aria-label="Dismiss" onClick={()=>setError(undefined)}><X/></button> :
-          <><button onClick={()=>void load(initialEvent)}>Retry</button>
-          <button onClick={()=>void load(()=>request({sample:'wedding'}))}>New demo</button></>}
+          restore && <><button onClick={()=>void load(initialEvent)}>Retry</button>
+          <button onClick={()=>void load(()=>request({sample:'wedding'}))}>Try the sample wedding</button></>}
       </div>}
+      {welcome && <Welcome offline={offline} waiting={loading} slow={slow} start={()=>void load(()=>request({sample:'wedding'}))}/>}
       {loading && !welcome && <div role="status" className={'solving'+(plan?'':' initial-wait')}>
         <LoaderCircle className="spin"/><span>{slow?'Still solving…':'Solving…'}</span>
         {slow?'The first solve can take a little longer. You can leave this page open.':plan?'Checking tables and seating rules.':'Finding a table for every guest.'}
@@ -100,7 +120,7 @@ function App() {
           </div>
           {!saved && <span className="storage">Tab storage unavailable</span>}
         </div>
-        <Planner key={wedding.event_id+index} plan={plan} wedding={wedding} loading={loading} change={()=>show(1-index)}/>
+        <Planner offline={offline} key={wedding.event_id+index} plan={plan} wedding={wedding} loading={loading} change={()=>show(1-index)}/>
         <footer><Bloom/> <span>Fictional guest lists only · Plan available in this tab for 24 hours</span>
           <span>OR-Tools CP-SAT</span></footer>
       </> : null}

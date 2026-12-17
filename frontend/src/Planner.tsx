@@ -34,11 +34,11 @@ function TableList({tables,query,open}:{tables:Group[],query:string,open:(id:str
   </div>
 }
 
-type Props = {wedding:Wedding,plan:Plan,loading:boolean,change:()=>void}
+type Props = {offline:boolean,wedding:Wedding,plan:Plan,loading:boolean,change:()=>void}
 const filters = {...zones, 'Accessible':Accessibility, 'Open seats':CircleDashed}
 type Filter = keyof typeof filters
 
-export function Planner({wedding,plan,loading,change}:Props) {
+export function Planner({wedding,plan,loading,change,offline}:Props) {
   const [search,setSearch]=useState('')
   const [filter,setFilter]=useState<Filter>()
   const [changes,setChanges]=useState(false)
@@ -63,6 +63,7 @@ export function Planner({wedding,plan,loading,change}:Props) {
     setFocus(true)
     setReplay(v=>v+1)
     requestAnimationFrame(()=>{
+      panel.current?.querySelector<HTMLButtonElement>('.focus button')?.focus({preventScroll:true})
       const rect=panel.current?.getBoundingClientRect()
       if (rect && (rect.top<0 || rect.bottom>innerHeight)) panel.current?.scrollIntoView({block:'start'})
     })
@@ -71,14 +72,17 @@ export function Planner({wedding,plan,loading,change}:Props) {
   return <div className="layout">
     <section ref={panel} className="sheet" aria-label="Seating plan">
       {focus && plan.moved_guests[index] ? <MoveFocus key={replay} move={plan.moved_guests[index]}
-        groups={groups} base={base} plan={plan} back={()=>setFocus(false)}/> : <>
+        groups={groups} base={base} plan={plan} back={()=>{
+          setFocus(false)
+          requestAnimationFrame(()=>panel.current?.querySelector<HTMLButtonElement>('.segment button')?.focus())
+        }}/> : <>
       <div className="tools">
         <div className="segment" role="group" aria-label="View">
           <button aria-pressed={!list} onClick={()=>setList(false)}><LayoutGrid/>Map</button>
           <button aria-pressed={list} onClick={()=>setList(true)}><List/>List</button>
         </div>
         <label className="search">
-          <Search/><input type="search" value={search} placeholder="Find a guest or table" aria-label="Find a guest, family or table"
+          <Search/><span>Find</span><input type="search" value={search} aria-label="Find a guest, family or table"
             onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{
               if(e.key==='Enter' && visible.length===1 && !e.nativeEvent.isComposing) {
                 // Avoid activating Close when the dialog takes focus during this keystroke.
@@ -98,7 +102,7 @@ export function Planner({wedding,plan,loading,change}:Props) {
         {query && visible.length>4 && <span>+{visible.length-4}</span>}
         <button className="link clear" onClick={clear}><X/>Clear filters</button>
       </div>}
-      {list ? <TableList tables={visible} key={JSON.stringify([query,filter,changes])} query={query} open={setOpened}/> :
+      {!visible.length ? <p className="empty" role="status">Try another guest or table name, or clear the filters to see everyone.</p> : list ? <TableList tables={visible} key={JSON.stringify([query,filter,changes])} query={query} open={setOpened}/> :
         <Venue groups={groups} visible={visible} query={query} open={t=>setOpened(t.id)} filtered={filtered}
           move={plan.moved_guests[index]} replay={replay}/>}
       <div className="legend" role="group" aria-label="Filter tables">
@@ -111,8 +115,8 @@ export function Planner({wedding,plan,loading,change}:Props) {
       </div>
     </>}
     </section>
-    <Story wedding={wedding} plan={plan} loading={loading} change={change} index={index} showMove={showMove} open={setOpened}/>
-    <Checks plan={plan}/>
+    <Story offline={offline} wedding={wedding} plan={plan} loading={loading} change={change} index={index} showMove={showMove} open={setOpened}/>
+    <Checks plan={plan} offline={offline}/>
     {selected && <TableDetails group={selected} query={query} plan={plan} close={()=>setOpened('')} go={t=>setOpened(t.id)}/>}
   </div>
 }

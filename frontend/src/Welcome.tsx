@@ -45,13 +45,13 @@ function InvitationArt() {
   </div>
 }
 
-export function Welcome({start,waiting,slow}:{start:()=>void,waiting:boolean,slow:boolean}) {
+export function Welcome({start,waiting,slow,offline}:{offline:boolean,start:()=>void,waiting:boolean,slow:boolean}) {
   return <div className="welcome">
     <section>
       <div className="eyebrow"><Snowflake/> Winter wedding seating</div>
       <h1>Seat 400 guests.<br/><em>Move just one.</em></h1>
       <p>When four more guests RSVP at 7 PM, fit all 400 at the reception with just one table change.</p>
-      <button className="start" disabled={waiting} onClick={start}>
+      <button className="start" disabled={waiting || offline} onClick={start}>
         {waiting?<><LoaderCircle className="spin"/>Solving…</>:<>Try the sample wedding <ArrowRight/></>}
       </button>
       <div className="cover-note" role="status">{waiting?

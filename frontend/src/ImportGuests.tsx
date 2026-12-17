@@ -14,13 +14,15 @@ export function ImportGuests({close, select}: {close:()=>void, select:(e:Wedding
     setError(undefined)
     setLoading(true)
     try {
+      if (!file.size) throw Error('This file is empty. Choose a CSV with at least one guest.')
       if (file.size > 128 * 1024) throw Error('Choose a CSV smaller than 128 KB.')
       const csv = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer())
       const event = await request({csv})
       select(event)
       close()
     } catch (e) {
-      setError(e instanceof Error ? e : new Error('Could not import. Check the CSV and try again.'))
+      setError(e instanceof TypeError ? new Error('Save your CSV with UTF-8 encoding and try again.') :
+        e instanceof Error ? e : new Error('Could not import. Check the CSV and try again.'))
       setLoading(false)
     }
   }

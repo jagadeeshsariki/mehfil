@@ -8,7 +8,7 @@ import { audit } from './Evidence'
 import { ConflictDemo } from './Conflict'
 
 type StoryProps = {
-  wedding:Wedding, plan:Plan, loading:boolean, change:()=>void, index:number,
+  wedding:Wedding, plan:Plan, offline:boolean, loading:boolean, change:()=>void, index:number,
   showMove:(index:number)=>void, open:(id:string)=>void
 }
 
@@ -24,7 +24,7 @@ function explain(base:Plan, plan:Plan, move:Plan['moved_guests'][number], option
   return move.reasons.join(' ')
 }
 
-export function Story({wedding,plan,loading,change,index,showMove,open}:StoryProps) {
+export function Story({wedding,plan,loading,change,index,showMove,open,offline}:StoryProps) {
   const base=wedding.plans[0]
   const count=plan.guests.length-base.guests.length
   const moves=plan.moved_guests
@@ -41,7 +41,7 @@ export function Story({wedding,plan,loading,change,index,showMove,open}:StoryPro
       <p>{!plan.late_count?'Select a table to see its guests, or search for a name.':sample?
         'Four guests. Four seats left. Nirmala needs wheelchair access. Can the family sit together?':
         'Confirm all guests marked late and see who needs to change tables.'}</p>
-      {!!plan.late_count && <button disabled={loading} onClick={change}>
+      {!!plan.late_count && <button disabled={loading || (offline && !wedding.plans[1])} onClick={change}>
         {loading?<><LoaderCircle className="spin"/> Solving…</>:<><UserRoundPlus/>Add late RSVP<ArrowRight/></>}
       </button>}
     </section>
@@ -73,7 +73,7 @@ export function Story({wedding,plan,loading,change,index,showMove,open}:StoryPro
   </section>
 }
 
-export function Checks({plan}:{plan:Plan}) {
+export function Checks({plan,offline}:{plan:Plan,offline:boolean}) {
   const [conflict,setConflict] = useState(false)
   const m = plan.metrics
   const total = plan.guests.length
@@ -94,7 +94,7 @@ export function Checks({plan}:{plan:Plan}) {
     <div className="manual"><b>Compare to manual seating</b>
       <p>{checks-broken} of {checks} checks passed across {total} assignments, {plan.tables.length*2} table limits and {pairs} separation rules.</p>
     </div>
-    {plan.tables.length===40 && <button className="link test" onClick={()=>setConflict(true)}>
+    {plan.tables.length===40 && <button className="link test" disabled={offline} onClick={()=>setConflict(true)}>
       Test a conflict <ArrowRight/></button>}
     {conflict && <ConflictDemo tables={plan.tables} close={()=>setConflict(false)}/>}
   </section>
