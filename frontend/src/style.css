@@ -436,3 +436,66 @@ dialog.table-pop{padding:0;width:min(520px,94vw)}
 .solving.initial-wait{flex-direction:column;min-height:255px}
 .solving.initial-wait svg{width:32px;height:32px}
 .solving.initial-wait span{font:700 33px var(--serif)}
+
+/* Sample wedding invitation */
+.welcome{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:36px 6%;padding:clamp(40px,7vh,88px) 1.5% 24px}
+.welcome .eyebrow{font-size:13px;color:#8c4d1d}
+.welcome .eyebrow svg{width:20px;height:20px}
+.welcome h1{font-size:clamp(62px,6.3vw,96px);line-height:.99;letter-spacing:-.052em;margin:26px 0}
+.welcome h1 em{font-weight:600;color:#8a2a45}
+.welcome p{font-size:clamp(17px,1.44vw,21px);color:#604d43;line-height:1.5;max-width:455px}
+.start{padding:18px 25px;min-width:265px;gap:26px;font-size:17px;margin:30px 0 14px;box-shadow:0 4px 9px #5b132423}
+.start svg{width:20px;height:20px}
+.cover-note{font-size:14px;color:#6e594e;min-height:22px}
+.cover-art{position:relative;isolation:isolate;overflow:hidden;border-radius:28px;box-shadow:0 12px 34px #29150f1a;background:radial-gradient(ellipse at 50% 0,#4a3926,transparent 50%),linear-gradient(153deg,#183731,#142f31 59%,#102536);border:4px double #b0854e}
+.cover-art>svg:last-child{width:100%}
+.cover-art .rangoli{width:55%;right:-26%;top:52%;color:#aad6b8;opacity:.19}
+.cover-art .rangoli+.rangoli{left:-26%;top:52%;right:auto}
+.cover-foot{grid-column:1/-1;border-top:1px solid var(--rule);padding:21px 0;display:flex;gap:10px;align-items:center;justify-content:center;color:#78614f;font-size:14px}
+.cover-foot .bloom{width:21px}
+
+/* Live solver status */
+.verdict,.evidence,.evidence>*{display:flex;align-items:center;gap:8px}
+.evidence,.verdict{flex-wrap:wrap}
+.verdict{background:#e6f3e8;color:#144d38;border:1px solid #bbd7c1;border-radius:11px;font-size:16px;gap:7px 12px;padding:12px 18px;margin-top:13px}
+.verdict>svg{width:22px;height:22px}
+.verdict span{border-left:1px solid #b3ccb7;padding-left:12px}
+.verdict strong{margin-left:auto;font-size:15px}
+.verdict.failed{color:#9d2437;background:#fff0e8;border-color:#d09a94}
+.evidence{font-size:13px;gap:7px 24px;color:#5d5046;padding:12px 0;border-bottom:1px solid var(--rule)}
+.evidence>b,.evidence svg{color:#802541}
+.evidence strong{font-weight:700;color:#3f302c}
+.evidence .gateway{margin-left:auto}
+.gateway code{font:600 13px ui-monospace,monospace;color:#46362f}
+.transfer h3{font:700 14px DM,sans-serif;letter-spacing:0;color:#ffd89d;margin:11px 0 2px}
+.moves:has(li:only-child){max-height:none;overflow:visible}
+.manual{border-top:1px solid var(--rule);padding-top:14px;font-size:14px;color:var(--deep)}
+.manual p{font-size:13px;color:#57483f;margin-top:4px}
+@media(min-width:1001px){
+  .intro{padding:14px 0}
+  h1{font-size:clamp(42px,3.5vw,51px)}
+  .section-head{padding:10px 0}
+  .checks ul{padding:14px 0;gap:10px}
+}
+@media(max-width:1000px){
+  .welcome{gap:26px 4%}
+  .welcome h1{font-size:6.7vw}
+  .evidence{gap:8px 14px}
+  .evidence .gateway{margin-left:0}
+}
+@media(max-width:760px){
+  .welcome{grid-template-columns:1fr;gap:23px;padding-top:30px}
+  .welcome section,.cover-art{max-width:470px;width:100%;margin:auto}
+  .welcome h1{font-size:clamp(43px,12.6vw,67px);margin:16px 0}
+  .welcome p{font-size:16px}
+  .start{margin:18px 0 11px;width:100%;font-size:16px;padding-block:15px}
+  .cover-foot,.cover-note{font-size:13px}
+  .cover-note{text-align:center}
+  .verdict{font-size:15px;padding:11px 13px;gap:5px 9px}
+  .verdict span{border:0;padding:0;font-size:13px}
+  .verdict strong{font-size:13px}
+  .evidence{font-size:12px;gap:7px 12px}
+  .evidence>*{gap:4px}
+  .gateway code{font-size:12px}
+  .evidence>b{width:100%}
+}

@@ -19,7 +19,7 @@ export function Rangoli() {
   </svg>
 }
 
-function Garland({span, depth}:{span:number, depth:number}) {
+export function Garland({span, depth}:{span:number, depth:number}) {
   const count = Math.max(3, Math.floor(span/14))
   return <g>
     <path d={`M0 0 Q${span/2} ${2*depth} ${span} 0`} fill="none" stroke="#caa46a" strokeWidth=".9"/>
@@ -32,7 +32,7 @@ function Garland({span, depth}:{span:number, depth:number}) {
   </g>
 }
 
-function Flowers() {
+export function Flowers() {
   return <g>
     {Array.from({length:8},(_,i) => <path key={i} d="M0 0 Q-11 -13 0 -32 Q11 -13 0 0" transform={`rotate(${i*45})`}
       fill={i%2?'#608275':'#486958'} stroke="#b89b60" strokeWidth=".6"/>)}

@@ -14,12 +14,12 @@ export type Plan = {
 }
 export type Sample = 'wedding' | 'mini'
 export type Session = {event_id: string, token: string}
-export type Wedding = Session & {source: Sample | 'csv', plans: Plan[], expires_at: number}
+export type Wedding = Session & {source: Sample | 'csv', requestId:string | null, read:boolean, plans: Plan[], expires_at: number}
 
 const api = import.meta.env.VITE_API_URL || '/api'
 const key = 'mehfil.event.v2'
 
-function savedSession(): Session | null {
+export function savedSession(): Session | null {
   try {
     const data = JSON.parse(sessionStorage.getItem(key) || 'null')
     if (data && /^[a-f0-9]{32}$/.test(data.event_id) && /^[a-f0-9]{64}$/.test(data.token)) return data
@@ -61,7 +61,7 @@ export async function request(body?: object, session?: Session): Promise<Wedding
   const data = await res.json()
   if (res.status === 422 && data.conflicts?.length) throw new SeatingConflict(data.conflicts)
   if (!res.ok) throw Error(data.conflicts?.slice(0,5).join(' ') || data.error || 'Could not create a plan. Try again.')
-  return {...data, token: session?.token ?? data.token}
+  return {...data, token: session?.token ?? data.token, requestId:res.headers.get('apigw-requestid'), read:!body}
 }
 
 export function initialEvent() {

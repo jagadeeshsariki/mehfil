@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { CalendarDays, Check, ChevronDown, Database, Download, LoaderCircle, MapPin, Upload, X } from 'lucide-react'
+import { CalendarDays, Check, ChevronDown, Download, LoaderCircle, MapPin, Upload, X } from 'lucide-react'
 import './style.css'
-import { download, initialEvent, remember, request, type Wedding } from './api'
+import { Welcome } from './Welcome'
+import { Evidence } from './Evidence'
+import { download, initialEvent, savedSession, remember, request, type Wedding } from './api'
 import { ImportGuests } from './ImportGuests'
 import { ConflictNotice } from './Conflict'
 import { Bloom } from './Decor'
@@ -12,13 +14,14 @@ import { Planner } from './Planner'
 function App() {
   const [wedding, setWedding] = useState<Wedding>()
   const [index, setIndex] = useState(0)
-  const [loading, setLoading] = useState(true)
+  const [restore] = useState(()=>!!savedSession())
+  const [loading, setLoading] = useState(restore)
   const [slow, setSlow] = useState(false)
   const [error, setError] = useState<Error>()
   const [upload, setUpload] = useState(false)
   const [saved, setSaved] = useState(true)
   const plan = wedding?.plans[index]
-  const cloud = !!import.meta.env.VITE_API_URL
+  const welcome = !restore && !wedding
 
   useEffect(()=>{
     if (!loading) { setSlow(false); return }
@@ -44,11 +47,11 @@ function App() {
     if (wedding?.plans[i]) setIndex(i)
     else if (wedding && i===1) void load(()=>request({},wedding))
   }
-  useEffect(() => { void load(initialEvent) }, [])
+  useEffect(() => { if(restore) void load(initialEvent) }, [restore])
   return <>
     <header><div className="container nav">
       <div className="brand"><Bloom/>Mehfil</div>
-      <label className="source">
+      {plan && <label className="source">
         <select aria-label="Guest list" disabled={loading} value={wedding?.source ?? 'wedding'} onChange={e=>{
           const sample = e.target.value
           void load(()=>request({sample}))
@@ -58,12 +61,13 @@ function App() {
           {wedding?.source==='csv' && <option value="csv">Imported guest list</option>}
         </select>
         <ChevronDown/>
-      </label>
+      </label>}
       <button className="outline" aria-label="Import CSV" disabled={loading} onClick={()=>setUpload(true)}><Upload/> Import <span>CSV</span></button>
-      <button className="outline" aria-label="Save JSON" disabled={!plan||loading} onClick={()=>plan&&download(plan)}><Download/> Save <span>JSON</span></button>
+      {plan && <button className="outline" aria-label="Save JSON" disabled={!plan||loading} onClick={()=>plan&&download(plan)}><Download/> Save <span>JSON</span></button>}
     </div></header>
     <main className="container">
-      <div className="intro">
+      {welcome && <Welcome waiting={loading} slow={slow} start={()=>void load(()=>request({sample:'wedding'}))}/>}
+      {plan && <div className="intro">
         <div>
           <h1>Aarav <em>&amp;</em> Ananya</h1>
           <div className="location"><MapPin/>New Delhi <i/><CalendarDays/>20 Dec 2026 <i/> Winter reception</div>
@@ -73,18 +77,19 @@ function App() {
           <div><strong>{plan.metrics.spare_seats}</strong>Open seats</div>
           <div><strong>{plan.metrics.spare_accessible}</strong>Wheelchair spaces open</div>
         </div>}
-      </div>
+      </div>}
       {error && <div className="alert"><ConflictNotice error={error}/>
         {plan ? <button className="icon" aria-label="Dismiss" onClick={()=>setError(undefined)}><X/></button> :
           <><button onClick={()=>void load(initialEvent)}>Retry</button>
           <button onClick={()=>void load(()=>request({sample:'wedding'}))}>New demo</button></>}
       </div>}
-      {loading && <div role="status" className={'solving'+(plan?'':' initial-wait')}>
+      {loading && !welcome && <div role="status" className={'solving'+(plan?'':' initial-wait')}>
         <LoaderCircle className="spin"/><span>{slow?'Still solving…':'Solving…'}</span>
         {slow?'The first solve can take a little longer. You can leave this page open.':plan?'Checking tables and seating rules.':'Finding a table for every guest.'}
       </div>}
       <div role="status" className="sr">{!loading && plan ? plan.guests.length+' seated. '+plan.moved_guests.length+' moved.' : ''}</div>
       {plan && wedding ? <>
+        <Evidence wedding={wedding} plan={plan}/>
         <div className="section-head"><h2>Seating plan</h2>
           <Quality plan={plan}/>
           <div className="versions" role="group" aria-label="Plan history">
@@ -93,13 +98,11 @@ function App() {
               {index===i && <Check/>}V{v.version} · {i?'After RSVP':'Original'}
             </button>)}
           </div>
-          <div className="storage" title="Plan history is available in this tab for 24 hours."><Database/>
-            {saved ? (cloud ? 'Saved in DynamoDB' : 'Saved locally') : 'Tab storage unavailable'}
-          </div>
+          {!saved && <span className="storage">Tab storage unavailable</span>}
         </div>
         <Planner key={wedding.event_id+index} plan={plan} wedding={wedding} loading={loading} change={()=>show(1-index)}/>
         <footer><Bloom/> <span>Fictional guest lists only · Plan available in this tab for 24 hours</span>
-          <span>{cloud?'AWS Lambda':'Local SAM'} · OR-Tools CP-SAT</span></footer>
+          <span>OR-Tools CP-SAT</span></footer>
       </> : null}
     </main>
     {upload && <ImportGuests close={()=>setUpload(false)} select={select}/>}

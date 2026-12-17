@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Accessibility, ArrowRight, Timer, CircleCheck, Flame, LoaderCircle,
+import { Accessibility, ArrowRight, CircleCheck, Flame, LoaderCircle,
   MailOpen, Play, RotateCcw, ShieldCheck, TriangleAlert, UserRoundPlus, UsersRound, UserRoundMinus } from 'lucide-react'
 import type { Wedding, Plan } from './api'
 import { groupTables, number, type Group } from './seating'
 import { Rangoli } from './Decor'
+import { audit } from './Evidence'
 import { ConflictDemo } from './Conflict'
 
 type StoryProps = {
@@ -17,7 +18,8 @@ function explain(base:Plan, plan:Plan, move:Plan['moved_guests'][number], option
   const other = plan.guests.find(g=>g.wheelchair && !Object.hasOwn(base.assignments,g.id)
     && plan.never_together.some(pair=>pair.includes(g.id) && pair.includes(move.id)))
   if (other && options.length===1 && options[0].id===move.from) {
-    return `Only ${options[0].name} had an open wheelchair space. ${other.name} needs it and must sit apart from ${move.name.split(' ')[0]}.`
+    const minimum=plan.moved_guests.length===1?' Keeping every table unchanged would break that rule. One move is enough.':''
+    return `Only ${options[0].name} had an open wheelchair space. ${other.name} needs it and must sit apart from ${move.name.split(' ')[0]}.${minimum}`
   }
   return move.reasons.join(' ')
 }
@@ -64,6 +66,7 @@ export function Story({wedding,plan,loading,change,index,showMove,open}:StoryPro
       <div className="journey">{[move.from,move.to].map((id,i)=>
         <button key={id} aria-label={(i===0?'From table ':'To table ')+number(id)+', '+table(id).name} onClick={()=>open(id)}><span>{number(id)}</span>{table(id).name}
           {i===0 && <ArrowRight/>}</button>)}</div>
+      <h3>Why this move?</h3>
       <p>{explain(base,plan,move,options)}</p>
     </li>)}
     </ul>}
@@ -76,6 +79,7 @@ export function Checks({plan}:{plan:Plan}) {
   const total = plan.guests.length
   const wheel = plan.guests.filter(g=>g.wheelchair).length
   const pairs = plan.never_together.length
+  const {checks,broken}=audit(plan)
   const items = [
     {Icon:UsersRound, label:'Guests seated', value:total, goal:total},
     {Icon:Flame, label:'Elders near heaters', value:m.warm_elders, goal:m.elders},
@@ -87,7 +91,9 @@ export function Checks({plan}:{plan:Plan}) {
     <ul>{items.map(({Icon,label,value,goal})=><li key={label} className={goal===value?'':'partial'}>
       <Icon/><span>{label}</span><b>{value} <small>/ {goal}</small></b>{goal===value?<CircleCheck/>:<TriangleAlert/>}
     </li>)}</ul>
-    <div className="timing"><Timer/>{import.meta.env.VITE_API_URL?'AWS Lambda':'Local SAM'} <small>{m.elapsed_ms} ms solve time</small></div>
+    <div className="manual"><b>Compare to manual seating</b>
+      <p>{checks-broken} of {checks} checks passed across {total} assignments, {plan.tables.length*2} table limits and {pairs} separation rules.</p>
+    </div>
     {plan.tables.length===40 && <button className="link test" onClick={()=>setConflict(true)}>
       Test a conflict <ArrowRight/></button>}
     {conflict && <ConflictDemo tables={plan.tables} close={()=>setConflict(false)}/>}

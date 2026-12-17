@@ -28,6 +28,8 @@ const assert = require('node:assert/strict')
     }
     const r=await p.goto(url)
     assert.equal(r.status(),200)
+    await check('welcome','.welcome',true)
+    await btn('Try the sample wedding').tap()
     await check('base','.venue',true)
     await p.locator('[data-id="T01"]').tap()
     await check('table','.table-pop')
