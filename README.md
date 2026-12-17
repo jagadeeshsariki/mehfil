@@ -4,12 +4,13 @@
 
 Aarav and Ananya’s winter reception in New Delhi has 40 tables and 400 seats. The organizer has already told 396 guests where to sit. Four Mehtas have just confirmed, including Nirmala, who needs wheelchair access. How many people need new table numbers?
 
-## Try Slice 2
+## Try Slice 3
 
-1. Open the demo in a fresh tab. Look for 396 guests, four open seats and two usable wheelchair spaces. The first visit may take several seconds while Lambda initializes.
-2. Choose **Add late RSVP**. All four Mehtas sit at Genda and Vijay Sethi moves to Gulab. The other 395 keep their tables. Choose **Changes only** to see the affected tables.
-3. Switch between **V1 · Original** and **V2 · After RSVP**. Search for a guest, family, table name, ID or zone. **Save JSON** downloads the selected plan without its session key.
-4. Reload the same tab to read the latest plan and its original version from DynamoDB. **Reset demo** selects V1. Replaying an existing change selects V2. Choose **20-guest demo** in the menu to revisit the smaller wedding.
+1. Open the demo in a fresh private window. Start with **396 of 400** seats filled. The first visit can take several seconds while Lambda starts. The 40 round tables show heated, sheltered and doorway zones. Flame symbols mark the heaters. Wheelchair badges mark accessible tables. A dashed empty circle is a free seat. Choose **Open seats** to isolate Genda and Gulab, then clear the filter. Tap a table to inspect its guests. Seat dots show occupancy, not a fixed chair assignment.
+2. Choose **Add late RSVP**. The four Mehtas join Genda. Vijay Sethi moves to Gulab. The other 395 guests keep their tables. The arrow follows the space outside the chairs. The side panel lists all moves and their reasons. Select **Replay move** for the two-table close-up. Compare **Before** and **After**, then select **Full map**. Replay uses the versions already in the browser and makes no API request. Reduced-motion mode keeps the static arrow and comparisons.
+3. Choose **Test a conflict** under **Plan check**. This sends a separate fictional list of 13 guests needing wheelchair access to the same solver. There are 12 spaces. The API returns HTTP 422 before writing an event. Go back to the wedding or reload to see both versions still intact.
+4. **Proven optimal** means the solver proved no valid plan scores better. **Best found** means the plan is valid and optimality is unproven. These labels follow the displayed version, including the replay comparison. An infeasible request gets a conflict explanation instead.
+5. Switch between **V1 · Original** and **V2 · After RSVP**. Search by guest, family, table, ID or zone. **Save JSON** downloads the selected version without its access key. A reload retrieves the latest version from DynamoDB. **Reset demo** shows V1 again. Select **20-guest demo** in the menu for the smaller wedding.
 
 ### Bring a fictional guest list
 
@@ -112,9 +113,18 @@ For an optional browser check with Google Chrome installed, start the API and Vi
 PW_DIR=$(mktemp -d)
 npm install --prefix "$PW_DIR" --ignore-scripts playwright
 NODE_PATH="$PW_DIR/node_modules" node scripts/test-browser.cjs
+NODE_PATH="$PW_DIR/node_modules" node scripts/test-mobile.cjs
 ```
 
-Pass the public demo URL as the final argument to test Amplify instead. This checks guest search, CSV download and import, error recovery, versions after a reload, JSON downloads and both demos on desktop and mobile widths.
+To check the live deployment with the same temporary Playwright installation, run the following in the same terminal. Both tests start Chrome with a fresh, isolated browser context. They use synthetic guest lists that expire under the demo's normal retention policy.
+
+```sh
+URL=https://main.dvlydevvmrie2.amplifyapp.com
+NODE_PATH="$PW_DIR/node_modules" node scripts/test-browser.cjs "$URL"
+NODE_PATH="$PW_DIR/node_modules" node scripts/test-mobile.cjs "$URL"
+```
+
+The browser test checks map counts, accessibility and zone filters, table details, guest search, arrow clearance, replay without API calls, CSV import, both quality labels, saved versions before and after the impossible case, JSON download and both samples. The mobile test uses an emulated 375 × 812 touch viewport. It checks the map, guest details, move replay, conflict explanation and list for horizontal overflow.
 
 ### Measured on the Sydney deployment
 

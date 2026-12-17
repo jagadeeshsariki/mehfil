@@ -3,13 +3,20 @@ import { Accessibility, CircleAlert, LoaderCircle, X } from 'lucide-react'
 import { request, SeatingConflict, type Table } from './api'
 import { number } from './seating'
 
+function explainShortage(message:string) {
+  const match = /^Wheelchair spaces required (\d+), available (\d+)\. (Add .*)$/.exec(message)
+  if (!match) return message
+  const [,needed,available,fix] = match
+  return `${needed} guests need wheelchair access. The hall has space for only ${available}. ${fix}`
+}
+
 export function ConflictNotice({error}:{error:Error}) {
   if (!(error instanceof SeatingConflict)) return <p role="alert" className="file-error">{error.message}</p>
   return <div role="alert" className="conflict">
     <strong><CircleAlert/> No valid seating plan</strong>
-    {error.conflicts.slice(0,5).map((s,i)=><p key={i}>{s}</p>)}
+    {error.conflicts.slice(0,5).map((s,i)=><p key={i}>{explainShortage(s)}</p>)}
     {error.conflicts.length>5 && <details><summary>All other conflicts</summary>
-      {error.conflicts.slice(5).map((s,i)=><p key={i}>{s}</p>)}</details>}
+      {error.conflicts.slice(5).map((s,i)=><p key={i}>{explainShortage(s)}</p>)}</details>}
     <p>Your current plan is unchanged.</p>
   </div>
 }

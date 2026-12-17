@@ -6,7 +6,7 @@ import { matches, number, type Group, type Seat } from './seating'
 
 export const zones = { Heated: Flame, Sheltered: House, 'By the door': Wind }
 
-export function RoundTable({group, query='', inspect=false}: {group: Group, query?: string, inspect?: boolean}) {
+export function RoundTable({group, query='', inspect=false, person}: {group: Group, query?: string, inspect?: boolean, person?: string}) {
   const {capacity, id, people} = group
   return <svg viewBox="-46 -46 92 92" className="round" aria-hidden="true">
     <circle className="linen" r="27"/>
@@ -15,13 +15,12 @@ export function RoundTable({group, query='', inspect=false}: {group: Group, quer
     {Array.from({length:capacity}, (_,i) => {
       const seat = people[i]
       const a = Math.PI*2*i/capacity
-      const highlight = seat && matches(seat, query)
+      const highlight = seat && (person ? seat.id===person : matches(seat, query))
       return <g key={i} transform={`translate(${36*Math.sin(a)} ${-36*Math.cos(a)})`}
         className={'chair ' + (seat ? seat.change || '' : 'free') + (highlight?' found':'')}>
         {(highlight || seat?.change) && <circle r="8.5" className="outline-dot"/>}
         <circle r={inspect?7:5.1} className="place"/>
         {inspect && seat && <text fontSize="8" y="2.8" textAnchor="middle" fontWeight="800" fill="#1b2e30">{i+1}</text>}
-        {!inspect && seat?.wheelchair && <circle r="2.45" fill="#20353f"/>}
       </g>
     })}
   </svg>
@@ -29,38 +28,41 @@ export function RoundTable({group, query='', inspect=false}: {group: Group, quer
 
 type Point = {x:number,y:number}
 
-function arc(a:Point, b:Point, w:number, size:number) {
-  // Trim the permanent arrow outside the seat rings. The moving marker
-  // takes the full trip, including the source and destination tables.
-  const vertical = a.x === b.x
-  const cx = (a.x+b.x)/2 + (vertical?(a.x<w/2?125:-125):0)
-  const cy = (a.y+b.y)/2 - (vertical?0:143)
-  const edge = (p:Point) => {
-    const dx=cx-p.x, dy=cy-p.y
-    const scale=(size/2+4)/Math.hypot(dx,dy)
-    return {x:p.x+dx*scale,y:p.y+dy*scale}
+// Keep the animated and stationary paths identical and clear of the chairs.
+// The top margin fits a high arc. Elsewhere follow the lanes between rows.
+function routePath(a:Point, b:Point, size:number, step:number, rowHeight:number) {
+  const edge = size/2 + 2
+  if (a.y===b.y && a.y<80+rowHeight) {
+    const top=a.y-edge
+    return `M${a.x} ${top} C${a.x} ${top-32} ${b.x} ${top-32} ${b.x} ${top}`
   }
-  const start=edge(a), end=edge(b)
-  const bend=vertical ? (a.x<w/2?35:-35) : 0
-  const path = `M${start.x} ${start.y} Q${(start.x+end.x)/2+bend} ${(start.y+end.y)/2-(vertical?0:39)} ${end.x} ${end.y}`
-  return {path, trip:`M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`}
+  if (a.x===b.x) {
+    const x=a.x-step/2
+    const dir=Math.sign(b.y-a.y)
+    return `M${a.x-edge} ${a.y} L${x} ${a.y+16*dir} V${b.y-24*dir} L${b.x-edge+4} ${b.y-16*dir}`
+  }
+  const dir=Math.sign(b.x-a.x)
+  const side=b.y>a.y?1:-1
+  const y=a.y+side*rowHeight/2
+  const x=b.x-dir*step/2
+  if (a.y===b.y) {
+    return `M${a.x} ${a.y-edge} L${a.x+20*dir} ${y} H${b.x-25*dir} L${b.x-12*dir} ${b.y-edge+1}`
+  }
+  return `M${a.x} ${a.y+side*edge} L${a.x+18*dir} ${y} H${x} V${b.y-24*side} L${b.x-dir*(edge-4)} ${b.y-16*side}`
 }
 
-function Route({path, trip, name, reduced}: {path:string, trip:string, name:string, reduced:boolean}) {
-  const initials=name.split(/\s+/).slice(0,2).map(s=>s[0]).join('')
+function Route({path,reduced}: {path:string, reduced:boolean}) {
   return <>
     <defs><marker id="direction" markerWidth="12" markerHeight="12" refX="9" refY="6"
       markerUnits="userSpaceOnUse" orient="auto">
       <path d="M0 0L12 6L0 12L3 6Z" fill="#fff5cc"/>
     </marker></defs>
-    <path d={path} stroke="#351725" strokeWidth="7" fill="none"/>
-    <path d={path} stroke="#fff0ce" strokeWidth="2.5" fill="none" markerEnd="url(#direction)"/>
-    {!reduced && <g className="traveller">
-      <circle r="18" fill="#9d254a" stroke="#fff4d4" strokeWidth="2"/>
-      <text textAnchor="middle" y="5" fontSize="14" fontWeight="800" fill="#fff">{initials}</text>
-      <animateMotion path={trip} begin="0s" dur="1.9s" fill="freeze" calcMode="spline"
-        keyPoints="0;1" keyTimes="0;1" keySplines="0.3 0 0.35 1"/>
-    </g>}
+    <path d={path} stroke="#351725" strokeWidth="5" fill="none" strokeLinejoin="round"/>
+    <path className="arrow" d={path} pathLength="1" stroke="#fff0ce" strokeWidth="2.5"
+      fill="none" strokeLinejoin="round" markerEnd="url(#direction)"/>
+    {!reduced && <circle r="4" className="traveller" fill="#ff6890" stroke="#fff6d4" strokeWidth="1.5">
+      <animateMotion path={path} begin="0s" dur="1.6s" fill="freeze"/>
+    </circle>}
   </>
 }
 
@@ -107,7 +109,8 @@ export function Venue({groups, visible, query, open, move, replay, filtered}: Ma
       const label = `Table ${number(t.id)}, ${t.name}, ${t.zone}, ${t.people.length} of ${t.capacity} seated`
       return <button key={t.id} type="button" disabled={!match} data-zone={t.zone} data-id={t.id}
         className={'place-btn'+(t.touched?' touched':'')+(filtered && match?' highlight':'')}
-        title={label+(t.accessible?', wheelchair accessible':'')} aria-label={label}
+        title={label+(t.accessible?', wheelchair accessible':'')}
+        aria-label={label+', '+t.open+' open seats'+(t.accessible?', wheelchair accessible, '+t.accessibleOpen+(t.accessibleOpen===1?' wheelchair space open':' wheelchair spaces open'):'')}
         style={{width:size/w*100+'%',left:x/w*100+'%',top:y/h*100+'%'}}
         onClick={()=>open(t)}>
         <RoundTable group={t} query={query}/>
@@ -116,7 +119,7 @@ export function Venue({groups, visible, query, open, move, replay, filtered}: Ma
       </button>
     })}
     {route && <svg className="route" key={replay+move.id+cols} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <Route name={move.name} {...arc(origin,dest,w,size)} reduced={reduced}/>
+      <Route path={routePath(origin,dest,size,step,(h-125)/rows)} reduced={reduced}/>
     </svg>}
   </div>
 }
@@ -137,6 +140,7 @@ export function TableDetails({group:t, query, plan, close, go}:DetailsProps) {
   useEffect(()=>{dialog.current?.showModal()},[])
   const Zone = zones[t.zone]
   const changes = plan.moved_guests.filter(g=>g.from===t.id || g.to===t.id)
+  const elders = t.people.filter(g=>g.elder).length
   const wheelchair = t.people.filter(g=>g.wheelchair).length
   const index = plan.tables.findIndex(g => g.id === t.id)
   return <dialog className="table-pop" ref={dialog} aria-labelledby="table-title" onCancel={close}
@@ -151,9 +155,9 @@ export function TableDetails({group:t, query, plan, close, go}:DetailsProps) {
         <div>
           <b>{t.people.length} of {t.capacity} seated</b>
           <span><Zone/>{t.zone}</span>
-          <span><Sun/>{t.people.filter(g=>g.elder).length} elders</span>
-          <span><Accessibility/>{wheelchair} using wheelchair spaces</span>
-          <span>{t.accessible ? t.accessibleOpen+' wheelchair spaces open' : 'No wheelchair spaces'}</span>
+          <span><Sun/>{elders} {elders===1?'elder':'elders'}</span>
+          <span><Accessibility/>{wheelchair} wheelchair {wheelchair===1?'user':'users'}</span>
+          <span>{t.accessible ? t.accessibleOpen+(t.accessibleOpen===1?' wheelchair space open':' wheelchair spaces open') : 'No wheelchair spaces'}</span>
         </div>
       </div>
       <ol>{t.people.map((g,i)=><li key={g.id}><b>{i+1}</b><GuestName seat={g} query={query}/></li>)}</ol>

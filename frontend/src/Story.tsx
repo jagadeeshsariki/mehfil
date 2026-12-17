@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Accessibility, ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, CircleCheck, Flame, LoaderCircle,
+import { Accessibility, ArrowRight, Timer, CircleCheck, Flame, LoaderCircle,
   MailOpen, Play, RotateCcw, ShieldCheck, TriangleAlert, UserRoundPlus, UsersRound, UserRoundMinus } from 'lucide-react'
 import type { Wedding, Plan } from './api'
-import { groupTables, number } from './seating'
+import { groupTables, number, type Group } from './seating'
 import { Rangoli } from './Decor'
 import { ConflictDemo } from './Conflict'
 
@@ -11,10 +11,9 @@ type StoryProps = {
   showMove:(index:number)=>void, open:(id:string)=>void
 }
 
-function explain(base:Plan, plan:Plan, move:Plan['moved_guests'][number]) {
+function explain(base:Plan, plan:Plan, move:Plan['moved_guests'][number], options:Group[]) {
   // With zero moves a new wheelchair user can only use a currently open,
   // convertible seat. Explain a forced move only when we can prove it.
-  const options=groupTables(base,base).filter(t=>t.accessibleOpen>0)
   const other = plan.guests.find(g=>g.wheelchair && !Object.hasOwn(base.assignments,g.id)
     && plan.never_together.some(pair=>pair.includes(g.id) && pair.includes(move.id)))
   if (other && options.length===1 && options[0].id===move.from) {
@@ -27,7 +26,7 @@ export function Story({wedding,plan,loading,change,index,showMove,open}:StoryPro
   const base=wedding.plans[0]
   const count=plan.guests.length-base.guests.length
   const moves=plan.moved_guests
-  const move=moves[index]
+  const options=groupTables(base,base).filter(t=>t.accessibleOpen>0)
   const sample=wedding.source!=='csv'
   const table=(id:string)=>plan.tables.find(t=>t.id===id)!
   const arrived=plan.guests.filter(g=>!Object.hasOwn(base.assignments,g.id))
@@ -55,21 +54,19 @@ export function Story({wedding,plan,loading,change,index,showMove,open}:StoryPro
     {arrivalTables.length===1 && <button className="destination" onClick={()=>open(arrivalTables[0])}>
       {sample?'Mehtas':'New guests'} at {number(arrivalTables[0])} · {table(arrivalTables[0]).name}<ArrowRight/>
     </button>}
-    {move && <div className="transfer">
+    {!!moves.length && <ul className="moves" aria-label="Moved guests">
+    {moves.map((move,i)=><li key={move.id} className="transfer" aria-current={i===index}>
       <div className="transfer-head">
         <b>{move.name}</b>
-        {moves.length>1 && <div className="switch">
-          <button aria-label="Previous move" onClick={()=>showMove((index+moves.length-1)%moves.length)}><ChevronLeft/></button>
-          {index+1}/{moves.length}
-          <button aria-label="Next move" onClick={()=>showMove((index+1)%moves.length)}><ChevronRight/></button>
-        </div>}
-        <button className="replay" onClick={()=>showMove(index)}><Play/> Replay move</button>
+        <button className="replay" onClick={()=>showMove(i)}
+          aria-label={moves.length===1?'Replay move':'Replay move for '+move.name}><Play/> Replay move</button>
       </div>
       <div className="journey">{[move.from,move.to].map((id,i)=>
-        <button key={id} onClick={()=>open(id)}><span>{number(id)}</span>{table(id).name}
+        <button key={id} aria-label={(i===0?'From table ':'To table ')+number(id)+', '+table(id).name} onClick={()=>open(id)}><span>{number(id)}</span>{table(id).name}
           {i===0 && <ArrowRight/>}</button>)}</div>
-      <p>{explain(base,plan,move)}</p>
-    </div>}
+      <p>{explain(base,plan,move,options)}</p>
+    </li>)}
+    </ul>}
   </section>
 }
 
@@ -90,7 +87,7 @@ export function Checks({plan}:{plan:Plan}) {
     <ul>{items.map(({Icon,label,value,goal})=><li key={label} className={goal===value?'':'partial'}>
       <Icon/><span>{label}</span><b>{value} <small>/ {goal}</small></b>{goal===value?<CircleCheck/>:<TriangleAlert/>}
     </li>)}</ul>
-    <div className="quality"><BadgeCheck/>{plan.quality==='proven_optimal'?'Proven optimal':'Best found'} <small>{import.meta.env.VITE_API_URL?'AWS Lambda':'Local SAM'} · {m.elapsed_ms} ms</small></div>
+    <div className="timing"><Timer/>{import.meta.env.VITE_API_URL?'AWS Lambda':'Local SAM'} <small>{m.elapsed_ms} ms solve time</small></div>
     {plan.tables.length===40 && <button className="link test" onClick={()=>setConflict(true)}>
       Test a conflict <ArrowRight/></button>}
     {conflict && <ConflictDemo tables={plan.tables} close={()=>setConflict(false)}/>}

@@ -85,7 +85,7 @@ export function Hall({w,h,compact,mini}:HallProps) {
       </g>)}
       {Array.from({length:mini?1:compact?4:2},(_,i)=> {
         const y = 80 + (i+.5)*(h-125)/(mini?2:compact?10:5)
-        return <g key={i} transform={`translate(${compact?14:24} ${y})`}>
+        return <g className="heater" key={i} transform={`translate(${compact?14:24} ${y})`}>
           <ellipse rx="142" ry="95" fill="url(#heat)"/>
           <g transform={compact?'scale(.72)':''} stroke="#fcb45c">
             <circle r="14" fill="#603622"/><circle r="23" fill="url(#heat)"/>

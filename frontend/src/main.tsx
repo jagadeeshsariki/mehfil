@@ -6,6 +6,7 @@ import { download, initialEvent, remember, request, type Wedding } from './api'
 import { ImportGuests } from './ImportGuests'
 import { ConflictNotice } from './Conflict'
 import { Bloom } from './Decor'
+import { Quality } from './Quality'
 import { Planner } from './Planner'
 
 function App() {
@@ -74,6 +75,7 @@ function App() {
       <div role="status" className="sr">{loading ? 'Solving' : plan ? plan.guests.length+' seated. '+plan.moved_guests.length+' moved.' : ''}</div>
       {plan && wedding ? <>
         <div className="section-head"><h2>Seating plan</h2>
+          <Quality plan={plan}/>
           <div className="versions" role="group" aria-label="Plan history">
             {wedding.plans.map((v,i)=><button key={i} disabled={loading}
               aria-pressed={index===i} onClick={()=>show(i)}>

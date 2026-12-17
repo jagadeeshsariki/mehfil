@@ -1,14 +1,15 @@
 import {useState} from 'react'
 import { ArrowLeft, ArrowRight, Play } from 'lucide-react'
 import type {Plan} from './api'
+import {Quality} from './Quality'
 import {Rangoli} from './Decor'
 import {groupTables, number, type Group} from './seating'
 import {RoundTable} from './Venue'
 
-type Props={base:Plan,groups:Group[],move:Plan['moved_guests'][number],back:()=>void}
+type Props={base:Plan,plan:Plan,groups:Group[],move:Plan['moved_guests'][number],back:()=>void}
 
 // Playback is entirely local. The rings always compare the two saved snapshots.
-export function MoveFocus({base,groups,move,back}:Props) {
+export function MoveFocus({base,plan,groups,move,back}:Props) {
   const [before,setBefore]=useState(false)
   const [run,setRun]=useState(0)
   const original=groupTables(base,base)
@@ -28,13 +29,14 @@ export function MoveFocus({base,groups,move,back}:Props) {
       <Rangoli/><Rangoli/>
       <div className="eyebrow">Table {number(move.from)} <ArrowRight/> Table {number(move.to)}</div>
       <h2>{move.name}</h2>
+      <Quality plan={before?base:plan}/>
       <div className="duet">
         {[move.from,move.to].map(id=>{
           const old=original.find(t=>t.id===id)!
           const updated=groups.find(t=>t.id===id)!
           const t=before?old:updated
           return <div key={id} className="focus-table" data-zone={t.zone}>
-            <RoundTable group={t} query={before?move.id.toLowerCase():''}/>
+            <RoundTable group={t} person={before?move.id:undefined}/>
             <h3>{t.name}</h3>
             <p>{t.people.length} of {t.capacity} seated</p>
           </div>

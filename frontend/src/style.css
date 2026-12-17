@@ -15,7 +15,7 @@ svg{display:block;flex-shrink:0}
 .lucide{width:17px;height:17px;stroke-width:1.85}
 button,a,select,input{font:inherit}
 a,button,.nav,.brand,.intro,.location,.stats,.section-head,.versions,.storage,.tools,.segment,.legend,.key,.key span,.search,
-.eyebrow,.delta,.check-head,.checks li,.quality,.journey,.transfer-head,.switch,.wait,footer,.alert,.actions,.dialog-head,.results,.pages,.stepper,.overview,.overview span,.wrap,.guest,.table-move b{
+.eyebrow,.delta,.check-head,.checks li,.timing,.journey,.transfer-head,.wait,footer,.alert,.actions,.dialog-head,.results,.pages,.stepper,.overview,.overview span,.wrap,.guest,.table-move b{
   display:flex;align-items:center;gap:8px
 }
 button,select{cursor:pointer}
@@ -87,7 +87,9 @@ em{color:#b27a39;font-weight:450}
 .venue{position:relative;isolation:isolate;overflow:hidden;background:#192d31;width:100%;line-height:1}
 .hall,.route{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .route{z-index:2;overflow:visible}
-.traveller{animation:travel 2.15s ease-in both}
+.route .arrow{stroke-dasharray:1;animation:draw 1.6s linear both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.traveller{animation:travel 1.85s linear both}
 @keyframes travel{0%,86%{opacity:1}100%{opacity:0}}
 [data-zone="Heated"]{--paint:#ffcb76;--linen:#624327}
 [data-zone="Sheltered"]{--paint:#98dfc3;--linen:#23504a}
@@ -126,15 +128,18 @@ em{color:#b27a39;font-weight:450}
 .invitation button:focus-visible{outline-color:#fff}
 .outcome{padding:20px 22px}
 .outcome h2{margin:11px 0 5px}
-.reset,.replay,.destination,.journey button,.switch button{padding:0;font-size:12px;font-weight:600;background:none;gap:5px;color:#fff3d6}
+.reset,.replay,.destination,.journey button{padding:0;font-size:12px;font-weight:600;background:none;gap:5px;color:#fff3d6}
 .outcome button:hover:not(:disabled){background:none;text-decoration:underline}
 .reset{margin-left:auto}
-.reset svg,.replay svg,.switch svg,.destination svg{width:14px;height:14px}
+.reset svg,.replay svg,.destination svg{width:14px;height:14px}
 .destination{margin-top:6px;color:#ffda91;font-size:13px}
 .transfer{margin-top:13px;padding-top:12px;border-top:1px solid #ffe1ab61}
 .transfer-head{font-size:16px;color:white;overflow-wrap:anywhere}
 .replay{margin-left:auto;color:#ffdda0}
-.switch{font-size:11px;gap:1px}
+.moves{padding:0;list-style:none;max-height:335px;overflow:auto;overscroll-behavior:contain}
+.moves li+li{margin-top:16px}
+.moves li[aria-current=true]:not(:only-child) b{color:#ffdf99}
+.moves p{overflow-wrap:anywhere}
 .journey{margin:10px 0;gap:12px}
 .journey button{font-size:14px;gap:9px}
 .journey span{display:flex;align-items:center;justify-content:center;border-radius:50%;width:31px;height:31px;border:1px solid #f2bd7d;background:#5b192f;color:#ffe097;font-size:13px}
@@ -152,8 +157,8 @@ em{color:#b27a39;font-weight:450}
 .checks li.partial svg:last-child{color:var(--gold)}
 .checks li b{margin-left:auto}
 .checks small{font-size:12px;color:var(--muted);font-weight:500}
-.quality{border-top:1px solid var(--rule);padding-top:14px;color:var(--green);font-weight:700;font-size:13px}
-.quality small{margin-left:auto}
+.timing{border-top:1px solid var(--rule);padding-top:14px;color:var(--green);font-weight:700;font-size:13px}
+.timing small{margin-left:auto}
 .test{margin:14px 0 0;font-size:13px}
 footer{font-size:12px;color:var(--muted);padding:22px 0 28px;flex-wrap:wrap}
 footer .bloom{width:22px}
@@ -259,7 +264,7 @@ dialog.table-pop{padding:0;width:min(520px,94vw)}
   .invitation,.checks{align-self:stretch}
   .intro{padding:16px 0}
   .checks ul{gap:7px;padding:12px 0}
-  .checks .quality{padding-top:8px}
+  .checks .timing{padding-top:8px}
   .checks .test{margin-top:10px}
   .stats>div{font-size:12px;padding-inline:14px}
   .stats strong{font-size:31px}
@@ -352,7 +357,7 @@ dialog.table-pop{padding:0;width:min(520px,94vw)}
 @media(max-width:380px){
   .brand{font-size:25px}
   .brand .bloom{width:23px}
-  .source select{padding-left:2px;padding-right:17px;font-size:11px;width:121px}
+  .source select{padding-left:2px;padding-right:17px;font-size:11px;width:clamp(128px,37vw,140px)}
   .source svg{right:1px;width:14px}
   .outline{padding:7px}
   .section-head h2{font-size:21px}
@@ -404,9 +409,23 @@ dialog.table-pop{padding:0;width:min(520px,94vw)}
   .theatre .eyebrow{font-size:10px;letter-spacing:1.2px}
   .focus-table p{font-size:12px}
   .focus-summary{padding:17px 0 0;margin-inline:6%}
-  .arrivals span{font-size:12px;padding:4px 7px}
+  .arrivals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .arrivals span{font-size:12px;padding:5px}
   .focus .tools,.focus .segment{gap:1px}
   .focus .tools button{font-size:12px;gap:4px}
   .focus .segment button{padding-inline:7px}
 }
 @media(prefers-reduced-motion:reduce){.marker{display:none}}
+
+.quality{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#1b6247;font-weight:720;white-space:nowrap}
+.quality[data-quality=best_found]{color:#8e5518}
+.theatre .quality{color:#c1eddb}
+.theatre .quality[data-quality=best_found]{color:#ffe0a9}
+@media(max-width:760px){
+  .section-head{flex-wrap:wrap;gap:6px 10px}
+  .section-head .quality{font-size:12px}
+}
+@media(max-width:510px){
+  .versions{flex-basis:100%}
+  .versions button{padding:6px 9px;font-size:12px}
+}

@@ -71,7 +71,7 @@ export function Planner({wedding,plan,loading,change}:Props) {
   return <div className="layout">
     <section ref={panel} className="sheet" aria-label="Seating plan">
       {focus && plan.moved_guests[index] ? <MoveFocus key={replay} move={plan.moved_guests[index]}
-        groups={groups} base={base} back={()=>setFocus(false)}/> : <>
+        groups={groups} base={base} plan={plan} back={()=>setFocus(false)}/> : <>
       <div className="tools">
         <div className="segment" role="group" aria-label="View">
           <button aria-pressed={!list} onClick={()=>setList(false)}><LayoutGrid/>Map</button>
@@ -80,7 +80,11 @@ export function Planner({wedding,plan,loading,change}:Props) {
         <label className="search">
           <Search/><input type="search" value={search} placeholder="Find a guest or table" aria-label="Find a guest, family or table"
             onChange={e=>setSearch(e.target.value)} onKeyDown={e=>{
-              if(e.key==='Enter' && visible.length===1)setOpened(visible[0].id)
+              if(e.key==='Enter' && visible.length===1 && !e.nativeEvent.isComposing) {
+                // Avoid activating Close when the dialog takes focus during this keystroke.
+                e.preventDefault()
+                setOpened(visible[0].id)
+              }
             }}/>
         </label>
         {late && <button className="only" aria-pressed={changes} onClick={()=>setChanges(!changes)}>Changes only</button>}
