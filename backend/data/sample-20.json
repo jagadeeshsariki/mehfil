@@ -1,0 +1,31 @@
+{
+  "tables": [
+    {"id":"T1","name":"Genda","capacity":6,"accessible":3,"zone":"Heated"},
+    {"id":"T2","name":"Gulab","capacity":6,"accessible":0,"zone":"Heated"},
+    {"id":"T3","name":"Chameli","capacity":6,"accessible":0,"zone":"Sheltered"},
+    {"id":"T4","name":"Mogra","capacity":6,"accessible":0,"zone":"By the door"}
+  ],
+  "guests": [
+    {"id":"g01","name":"Leela Rao","family":"Rao","side":"bride","elder":true,"wheelchair":true},
+    {"id":"g02","name":"Mohan Rao","family":"Rao","side":"bride","elder":true},
+    {"id":"g03","name":"Vijay Sethi","family":"Sethi","side":"groom","elder":true},
+    {"id":"g04","name":"Uma Kapoor","family":"Kapoor","side":"groom","elder":true},
+    {"id":"g05","name":"Raj Kapoor","family":"Kapoor","side":"groom","elder":true},
+    {"id":"g06","name":"Isha Kapoor","family":"Kapoor","side":"groom"},
+    {"id":"g07","name":"Rohan Kapoor","family":"Kapoor","side":"groom"},
+    {"id":"g08","name":"Neel Kapoor","family":"Kapoor","side":"groom"},
+    {"id":"g09","name":"Pooja Kapoor","family":"Kapoor","side":"groom"},
+    {"id":"g10","name":"Ravi Iyer","family":"Iyer","side":"bride","elder":true},
+    {"id":"g11","name":"Vidya Iyer","family":"Iyer","side":"bride"},
+    {"id":"g12","name":"Anu Iyer","family":"Iyer","side":"bride"},
+    {"id":"g13","name":"Nikhil Iyer","family":"Iyer","side":"bride"},
+    {"id":"g14","name":"Diya Iyer","family":"Iyer","side":"bride"},
+    {"id":"g15","name":"Kabir Shah","family":"Shah","side":"bride"},
+    {"id":"g16","name":"Aditi Shah","family":"Shah","side":"bride"},
+    {"id":"g17","name":"Zoya Shah","family":"Shah","side":"bride"},
+    {"id":"g18","name":"Dev Shah","family":"Shah","side":"bride"},
+    {"id":"g19","name":"Tara Shah","family":"Shah","side":"bride"},
+    {"id":"g20","name":"Aryan Shah","family":"Shah","side":"bride"}
+  ],
+  "never_together":[["g05","g10"],["g02","g18"]]
+}

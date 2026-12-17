@@ -1,0 +1,109 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Mehfil - Winter wedding, CSV import and versioned plans
+Resources:
+  Web:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: !Sub '${AWS::StackName}-web'
+      Platform: WEB
+  Main:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt Web.AppId
+      BranchName: main
+      EnableAutoBuild: false
+      Stage: PRODUCTION
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      CorsConfiguration:
+        AllowOrigins:
+          - !Sub 'https://main.${Web.DefaultDomain}'
+        AllowHeaders: [Content-Type, Authorization]
+        AllowMethods: [GET, POST]
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 3
+        ThrottlingRateLimit: 1
+  EventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: event_id, AttributeType: S}
+        - {AttributeName: version, AttributeType: N}
+      KeySchema:
+        - {AttributeName: event_id, KeyType: HASH}
+        - {AttributeName: version, KeyType: RANGE}
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+  Solver:
+    Type: AWS::Serverless::Function
+    Metadata:
+      DockerContext: ./backend
+      Dockerfile: Dockerfile
+      DockerTag: py313-arm64
+    Properties:
+      PackageType: Image
+      Architectures: [arm64]
+      MemorySize: 2048
+      Timeout: 25
+      Environment:
+        Variables:
+          EVENTS_TABLE: !Ref EventsTable
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:Query, dynamodb:PutItem]
+              Resource: !GetAtt EventsTable.Arn
+      Events:
+        CreateEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /events
+            Method: POST
+        History:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /events/{id}/plans
+            Method: GET
+        Rsvp:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /events/{id}/rsvp
+            Method: POST
+        Smoke:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /smoke
+            Method: GET
+        Solve:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /solve
+            Method: POST
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${Solver}'
+      RetentionInDays: 7
+Outputs:
+  EventTableName:
+    Value: !Ref EventsTable
+  ApiUrl:
+    Description: Public HTTP API
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  SmokeUrl:
+    Description: CP-SAT smoke test
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}/smoke'
+  AmplifyId:
+    Value: !GetAtt Web.AppId
+  WebUrl:
+    Value: !Sub 'https://main.${Web.DefaultDomain}'

@@ -1,0 +1,9 @@
+{
+  "guests":[
+    {"id":"g21","name":"Nirmala Mehta","family":"Mehta","side":"groom","elder":true,"wheelchair":true},
+    {"id":"g22","name":"Alok Mehta","family":"Mehta","side":"groom"},
+    {"id":"g23","name":"Simran Mehta","family":"Mehta","side":"groom"},
+    {"id":"g24","name":"Veer Mehta","family":"Mehta","side":"groom"}
+  ],
+  "never_together":[["g03","g21"]]
+}

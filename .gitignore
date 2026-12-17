@@ -1,0 +1,30 @@
+# Never track credentials or local configuration
+.env
+.env.*
+!.env.example
+.aws/
+.aws-*
+**/credentials
+*.pem
+*.p12
+*.key
+*.kubeconfig
+secrets/
+samconfig*.toml
+samconfig*.yaml
+env.json
+*.local.json
+# Builds, dependency directories and test artifacts
+.aws-sam/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage*
+*.zip
+*.whl
+node_modules/
+dist/
+.DS_Store
+*.log

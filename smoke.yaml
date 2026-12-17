@@ -1,0 +1,41 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Mehfil - arm64 CP-SAT solver smoke test
+Resources:
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 3
+        ThrottlingRateLimit: 1
+  Solver:
+    Type: AWS::Serverless::Function
+    Metadata:
+      DockerContext: ./backend
+      Dockerfile: Dockerfile.smoke
+      DockerTag: smoke-arm64
+    Properties:
+      PackageType: Image
+      Architectures: [arm64]
+      MemorySize: 2048
+      Timeout: 25
+      Events:
+        Smoke:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /smoke
+            Method: GET
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${Solver}'
+      RetentionInDays: 7
+Outputs:
+  ApiUrl:
+    Description: Public HTTP API
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+  SmokeUrl:
+    Description: CP-SAT smoke test
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.${AWS::URLSuffix}/smoke'

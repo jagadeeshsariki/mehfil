@@ -1,0 +1,73 @@
+export type Guest = {
+  id: string, name: string, family: string, elder?: boolean, wheelchair?: boolean, late?: boolean
+}
+export type Table = {
+  id: string, name: string, capacity: number, accessible: number,
+  zone: 'Heated' | 'Sheltered' | 'By the door'
+}
+export type Plan = {
+  guests: Guest[], tables: Table[], assignments: Record<string, string>,
+  quality: 'proven_optimal' | 'best_found', never_together: [string, string][],
+  version: number, created_at: number, late_count: number,
+  moved_guests: {id: string, name: string, from: string, to: string, reasons: string[]}[],
+  metrics: {elapsed_ms: number, spare_seats: number, spare_accessible: number, warm_elders: number, elders: number}
+}
+export type Sample = 'wedding' | 'mini'
+export type Session = {event_id: string, token: string}
+export type Wedding = Session & {source: Sample | 'csv', plans: Plan[], expires_at: number}
+
+const api = import.meta.env.VITE_API_URL || '/api'
+const key = 'mehfil.event.v2'
+
+function savedSession(): Session | null {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(key) || 'null')
+    if (data && /^[a-f0-9]{32}$/.test(data.event_id) && /^[a-f0-9]{64}$/.test(data.token)) return data
+  } catch { /* Private browsing may disable storage. */ }
+  return null
+}
+
+export function remember({event_id,token}:Session) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify({event_id,token}))
+    return true
+  } catch { return false }
+}
+
+export class SeatingConflict extends Error {
+  conflicts: string[]
+  constructor(conflicts: string[]) {
+    super(conflicts.join(' '))
+    this.conflicts = conflicts
+  }
+}
+
+export async function request(body?: object, session?: Session): Promise<Wedding> {
+  const path = session ? '/events/' + session.event_id + (body ? '/rsvp' : '/plans') : '/events'
+  const headers = new Headers({'Content-Type':'application/json'})
+  if (session) headers.set('Authorization', 'Bearer ' + session.token)
+  const res = await fetch(api + path, {
+    method: body ? 'POST' : 'GET', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(30000)
+  })
+  if (res.status === 429) throw Error('The solver is busy. Try again in a few seconds.')
+  if (res.status === 404 && !body && session) return request({sample:'wedding'})
+  if (!res.headers.get('content-type')?.includes('application/json')) throw Error('Check the API connection and try again.')
+  const data = await res.json()
+  if (res.status === 422 && data.conflicts?.length) throw new SeatingConflict(data.conflicts)
+  if (!res.ok) throw Error(data.conflicts?.slice(0,5).join(' ') || data.error || 'Could not create a plan. Try again.')
+  return {...data, token: session?.token ?? data.token}
+}
+
+export function initialEvent() {
+  const session = savedSession()
+  return session ? request(undefined,session) : request({sample:'wedding'})
+}
+
+export function download(plan: Plan) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(plan, null, 2)], {type:'application/json'}))
+  const link = document.createElement('a')
+  link.download = 'mehfil-' + plan.guests.length + '.json'
+  link.href = url
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
