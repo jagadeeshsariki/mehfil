@@ -25,6 +25,7 @@ export function ConflictNotice({error}:{error:Error}) {
 // Never send the open event's token or switch the session for this test.
 export function ConflictDemo({tables,close}:{tables:Table[],close:()=>void}) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [busy,setBusy] = useState(false)
   const [result, setResult] = useState<Error>()
   const spots = tables.filter(t=>t.accessible>0)
   const capacity = spots.reduce((sum,t)=>sum+t.accessible,0)
@@ -33,7 +34,7 @@ export function ConflictDemo({tables,close}:{tables:Table[],close:()=>void}) {
     dialog.current?.showModal()
     const csv = ['id,name,family,side,elder,wheelchair,rsvp,never_together',
       ...Array.from({length:needed},(_,i)=>`test${i},Guest ${i+1},Group ${i},bride,0,1,confirmed,`)].join('\n')
-    request({csv}).then(()=>setResult(new Error('This example was feasible. Your plan is unchanged.')))
+    request({csv},undefined,setBusy).then(()=>setResult(new Error('This example was feasible. Your plan is unchanged.')))
       .catch(e=>setResult(e instanceof Error?e:new Error('Could not run the check.')))
   }, [needed])
   return <dialog className="stress" ref={dialog} onCancel={close} aria-labelledby="test-title">
@@ -49,7 +50,7 @@ export function ConflictDemo({tables,close}:{tables:Table[],close:()=>void}) {
       </div>)}
       <div className="short"><Accessibility/><span>Short 1</span></div>
     </div>
-    {result?<ConflictNotice error={result}/>:<div className="wait" role="status"><LoaderCircle className="spin"/>Checking with the solver…</div>}
+    {result?<ConflictNotice error={result}/>:<div className="wait" role="status"><LoaderCircle className="spin"/>{busy?'Busy, retrying…':'Checking with the solver…'}</div>}
     <div className="actions"><button onClick={close}>Back to my plan</button></div>
   </dialog>
 }

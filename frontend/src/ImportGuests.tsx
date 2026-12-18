@@ -7,6 +7,7 @@ export function ImportGuests({close, select}: {close:()=>void, select:(e:Wedding
   const dialog = useRef<HTMLDialogElement>(null)
   const [file, setFile] = useState<File>()
   const [loading, setLoading] = useState(false)
+  const [busy,setBusy] = useState(false)
   const [error, setError] = useState<Error>()
   useEffect(()=>{ dialog.current?.showModal() },[])
   async function submit() {
@@ -17,7 +18,7 @@ export function ImportGuests({close, select}: {close:()=>void, select:(e:Wedding
       if (!file.size) throw Error('This file is empty. Choose a CSV with at least one guest.')
       if (file.size > 128 * 1024) throw Error('Choose a CSV smaller than 128 KB.')
       const csv = new TextDecoder('utf-8', {fatal:true}).decode(await file.arrayBuffer())
-      const event = await request({csv})
+      const event = await request({csv},undefined,setBusy)
       select(event)
       close()
     } catch (e) {
@@ -49,7 +50,7 @@ export function ImportGuests({close, select}: {close:()=>void, select:(e:Wedding
     <div className="actions">
       <button className="link" disabled={loading} onClick={close}>Cancel</button>
       <button disabled={loading || !file} onClick={()=>void submit()}>
-        {loading ? <><LoaderCircle className="spin"/>Seating guests…</> : <><Upload/>Import &amp; seat guests</>}
+        {loading ? <><LoaderCircle className="spin"/>{busy?'Busy, retrying…':'Seating guests…'}</> : <><Upload/>Import &amp; seat guests</>}
       </button>
     </div>
   </dialog>

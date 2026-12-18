@@ -16,6 +16,7 @@ function App() {
   const [index, setIndex] = useState(0)
   const [restore] = useState(()=>!!savedSession())
   const [loading, setLoading] = useState(restore)
+  const [busy,setBusy] = useState(false)
   const [slow, setSlow] = useState(false)
   const [error, setError] = useState<Error>()
   const [upload, setUpload] = useState(false)
@@ -63,17 +64,17 @@ function App() {
     // No network work on first click. Keep a successful V1 if V2 needs another try.
     let live = current
     if (live.event_id===null) {
-      live=await request({sample:'wedding'})
+      live=await request({sample:'wedding'},undefined,setBusy)
       select(live)
     }
-    return request({},live)
+    return request({},live,setBusy)
   }
   function show(i:number) {
     setError(undefined)
     if (wedding?.plans[i]) setIndex(i)
     else if (wedding && i===1) void load(()=>addLate(wedding))
   }
-  useEffect(() => { if(restore) void load(initialEvent) }, [restore])
+  useEffect(() => { if(restore) void load(()=>initialEvent(setBusy)) }, [restore])
   return <>
     <header><div className="container nav">
       <div className="brand"><Bloom/>Mehfil</div>
@@ -81,7 +82,7 @@ function App() {
         <select aria-label="Guest list" disabled={loading || offline} value={wedding?.source ?? 'wedding'} onChange={e=>{
           const source = e.target.value
           if (source==='wedding') select(sample)
-          else void load(()=>request({sample:source}))
+          else void load(()=>request({sample:source},undefined,setBusy))
         }}>
           <option value="wedding">400-guest wedding</option>
           <option value="mini">20-guest demo</option>
@@ -109,13 +110,13 @@ function App() {
       </div>}
       {error && !offline && <div className="alert"><ConflictNotice error={error}/>
         {plan ? <button className="icon" aria-label="Dismiss" onClick={()=>setError(undefined)}><X/></button> :
-          restore && <><button onClick={()=>void load(initialEvent)}>Retry</button>
+          restore && <><button onClick={()=>void load(()=>initialEvent(setBusy))}>Retry</button>
           <button onClick={()=>select(sample)}>Try the sample wedding</button></>}
       </div>}
       {welcome && <Welcome start={()=>select(sample)}/>}
       {loading && !welcome && <div role="status" className={'solving'+(plan?'':' initial-wait')}>
-        <LoaderCircle className="spin"/><span>{slow?'Still solving…':'Solving…'}</span>
-        {slow?'The first solve can take a little longer. You can leave this page open.':plan?'Checking tables and seating rules.':'Finding a table for every guest.'}
+        <LoaderCircle className="spin"/><span>{busy?'Busy, retrying…':slow?'Still solving…':'Solving…'}</span>
+        {busy?'You can leave this page open.':slow?'The first solve can take a little longer. You can leave this page open.':plan?'Checking tables and seating rules.':'Finding a table for every guest.'}
       </div>}
       <div role="status" className="sr">{!loading && plan ? plan.guests.length+' seated. '+plan.moved_guests.length+' moved.' : ''}</div>
       {plan && wedding ? <>

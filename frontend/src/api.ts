@@ -64,7 +64,7 @@ function complete(plan:Plan) {
     plan.moved_guests.every(m=>ids.has(m.from) && ids.has(m.to))
 }
 
-export async function request(body?: object, session?: Session): Promise<LiveWedding> {
+export async function request(body?: object, session?: Session, busy?:(retrying:boolean)=>void): Promise<LiveWedding> {
   const path = session ? '/events/' + session.event_id + (body ? '/rsvp' : '/plans') : '/events'
   const headers = new Headers({'Content-Type':'application/json'})
   if (session) headers.set('Authorization', 'Bearer ' + session.token)
@@ -81,28 +81,38 @@ export async function request(body?: object, session?: Session): Promise<LiveWed
     }
   }
   let res = await send()
-  // Retry only an explicit rate-limit rejection. A dropped POST may have succeeded.
-  if (res.status === 429) {
-    await new Promise(resolve=>setTimeout(resolve,1300))
-    res = await send()
+  // Stagger retries across browsers. Never repeat an ambiguous network failure.
+  const overloaded = () => res.status===429 || res.status===503
+  if (overloaded()) {
+    busy?.(true)
+    try {
+      for (const delay of [600,1200,2400]) {
+        await new Promise(resolve=>setTimeout(resolve,delay*(1+Math.random())))
+        res = await send()
+        if (!overloaded()) break
+      }
+    } finally { busy?.(false) }
+    if (overloaded()) throw Error('The seating service is still busy. Your plan is safe. Please try again in a moment.')
   }
-  if (res.status === 429) throw Error('The solver is busy. Try again in a few seconds.')
   if (res.status===404 && session) throw Error('This saved wedding is no longer available. Plans expire after 24 hours. Start a new sample or import your CSV again.')
   if (res.status>=500) throw Error('The seating service is temporarily unavailable. Try again in a moment.')
   if (!res.headers.get('content-type')?.includes('application/json')) throw Error('Check the API connection and try again.')
   const data = await res.json().catch(()=>null)
   if (!data) throw Error('The seating service sent an empty response. Try again.')
   if (res.status === 422 && data.conflicts?.length) throw new SeatingConflict(data.conflicts)
-  if (!res.ok) throw Error(data.conflicts?.slice(0,5).join(' ') || data.error || 'Could not create a plan. Try again.')
+  if (!res.ok) {
+    if (res.status===400 && body && 'csv' in body && typeof data.error==='string') throw Error(data.error)
+    throw Error('We couldn’t load that plan. Please try again or open a new sample.')
+  }
   if (!Array.isArray(data.plans) || !data.plans.length || !data.plans.every(complete) ||
       !data.event_id || !(session?.token || data.token))
     throw Error('No complete seating plan arrived. Please try again.')
   return {...data, token: session?.token ?? data.token, requestId:res.headers.get('apigw-requestid'), read:!body}
 }
 
-export function initialEvent() {
+export function initialEvent(busy?:(retrying:boolean)=>void) {
   const session = savedSession()
-  return session && session!=='sample' ? request(undefined,session) : Promise.resolve(sample)
+  return session && session!=='sample' ? request(undefined,session,busy) : Promise.resolve(sample)
 }
 
 export function download(plan: Plan) {
