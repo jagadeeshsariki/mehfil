@@ -28,6 +28,11 @@ export function Evidence({wedding,plan}:{wedding:Wedding,plan:Plan}) {
   const added=plan.guests.length-wedding.plans[0].guests.length
   const {broken}=audit(plan)
   const ms=plan.metrics.elapsed_ms
+  if (wedding.event_id===null) return <section className="evidence" aria-label="Sample details">
+    <b><Cloud/>Precomputed sample</b>
+    <span><Timer/>Original Lambda solve <strong>{ms} ms</strong></span>
+    <span>Adding the late RSVP runs a live solve.</span>
+  </section>
   const time=ms<50?'under 0.1':(ms/1000).toFixed(1)
   return <>
     {added>0 && <div className={'verdict'+(broken?' failed':'')} role="status">

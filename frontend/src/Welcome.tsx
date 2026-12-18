@@ -1,4 +1,4 @@
-import { ArrowRight, LoaderCircle, Snowflake } from 'lucide-react'
+import { ArrowRight, Snowflake } from 'lucide-react'
 import { Bloom, Flowers, Garland, Rangoli } from './Decor'
 
 // The illustrated invitation shows the two tables in the sample scenario.
@@ -45,18 +45,16 @@ function InvitationArt() {
   </div>
 }
 
-export function Welcome({start,waiting,slow,offline}:{offline:boolean,start:()=>void,waiting:boolean,slow:boolean}) {
+export function Welcome({start}:{start:()=>void}) {
   return <div className="welcome">
     <section>
       <div className="eyebrow"><Snowflake/> Winter wedding seating</div>
       <h1>Seat 400 guests.<br/><em>Move just one.</em></h1>
       <p>When four more guests RSVP at 7 PM, fit all 400 at the reception with just one table change.</p>
-      <button className="start" disabled={waiting || offline} onClick={start}>
-        {waiting?<><LoaderCircle className="spin"/>Solving…</>:<>Try the sample wedding <ArrowRight/></>}
+      <button className="start" onClick={start}>
+        Try the sample wedding <ArrowRight/>
       </button>
-      <div className="cover-note" role="status">{waiting?
-        (slow?'The first solve can take a little longer. Still checking the seating plan…':'Finding tables for the first 396 guests…'):
-        '396 seated · 4 open seats · 1 late family'}</div>
+      <div className="cover-note">396 seated · 4 open seats · 1 late family</div>
     </section>
     <InvitationArt/>
     <div className="cover-foot"><Bloom/> <span>Built with AWS Lambda, API Gateway and DynamoDB</span></div>

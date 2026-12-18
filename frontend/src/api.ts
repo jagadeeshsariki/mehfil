@@ -1,3 +1,5 @@
+import precomputed from './sample-plan.json'
+
 export type Guest = {
   id: string, name: string, family: string, elder?: boolean, wheelchair?: boolean, late?: boolean
 }
@@ -14,22 +16,31 @@ export type Plan = {
 }
 export type Sample = 'wedding' | 'mini'
 export type Session = {event_id: string, token: string}
-export type Wedding = Session & {source: Sample | 'csv', requestId:string | null, read:boolean, plans: Plan[], expires_at: number}
+export type LiveWedding = Session & {source: Sample | 'csv', requestId:string | null, read:boolean, plans: Plan[], expires_at: number}
+
+type Preview = {event_id:null, token:null, source:'wedding', requestId:null, read:false, plans:Plan[]}
+export const sample:Preview = {
+  event_id:null, token:null, source:'wedding', requestId:null, read:false,
+  plans:[precomputed as unknown as Plan]
+}
+if (!complete(sample.plans[0])) throw Error('Incomplete sample file')
+export type Wedding = LiveWedding | Preview
 
 const api = import.meta.env.VITE_API_URL || '/api'
 const key = 'mehfil.event.v2'
 
-export function savedSession(): Session | null {
+export function savedSession(): Session | 'sample' | null {
   try {
     const data = JSON.parse(sessionStorage.getItem(key) || 'null')
+    if (data==='sample') return data
     if (data && /^[a-f0-9]{32}$/.test(data.event_id) && /^[a-f0-9]{64}$/.test(data.token)) return data
   } catch { /* Private browsing may disable storage. */ }
   return null
 }
 
-export function remember({event_id,token}:Session) {
+export function remember({event_id,token}:Wedding) {
   try {
-    sessionStorage.setItem(key, JSON.stringify({event_id,token}))
+    sessionStorage.setItem(key, JSON.stringify(event_id===null?'sample':{event_id,token}))
     return true
   } catch { return false }
 }
@@ -53,7 +64,7 @@ function complete(plan:Plan) {
     plan.moved_guests.every(m=>ids.has(m.from) && ids.has(m.to))
 }
 
-export async function request(body?: object, session?: Session): Promise<Wedding> {
+export async function request(body?: object, session?: Session): Promise<LiveWedding> {
   const path = session ? '/events/' + session.event_id + (body ? '/rsvp' : '/plans') : '/events'
   const headers = new Headers({'Content-Type':'application/json'})
   if (session) headers.set('Authorization', 'Bearer ' + session.token)
@@ -91,7 +102,7 @@ export async function request(body?: object, session?: Session): Promise<Wedding
 
 export function initialEvent() {
   const session = savedSession()
-  return session ? request(undefined,session) : request({sample:'wedding'})
+  return session && session!=='sample' ? request(undefined,session) : Promise.resolve(sample)
 }
 
 export function download(plan: Plan) {

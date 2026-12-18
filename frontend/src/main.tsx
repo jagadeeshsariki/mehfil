@@ -4,7 +4,7 @@ import { CalendarDays, Check, ChevronDown, Download, LoaderCircle, MapPin, Uploa
 import './style.css'
 import { Welcome } from './Welcome'
 import { Evidence } from './Evidence'
-import { download, initialEvent, savedSession, remember, request, type Wedding } from './api'
+import { sample, download, initialEvent, savedSession, remember, request, type Wedding } from './api'
 import { ImportGuests } from './ImportGuests'
 import { ConflictNotice } from './Conflict'
 import { Bloom } from './Decor'
@@ -59,10 +59,19 @@ function App() {
     catch (err) { setError(err instanceof Error ? err : new Error('The solver is unavailable.')) }
     finally { setLoading(false) }
   }
+  async function addLate(current:Wedding) {
+    // No network work on first click. Keep a successful V1 if V2 needs another try.
+    let live = current
+    if (live.event_id===null) {
+      live=await request({sample:'wedding'})
+      select(live)
+    }
+    return request({},live)
+  }
   function show(i:number) {
     setError(undefined)
     if (wedding?.plans[i]) setIndex(i)
-    else if (wedding && i===1) void load(()=>request({},wedding))
+    else if (wedding && i===1) void load(()=>addLate(wedding))
   }
   useEffect(() => { if(restore) void load(initialEvent) }, [restore])
   return <>
@@ -70,8 +79,9 @@ function App() {
       <div className="brand"><Bloom/>Mehfil</div>
       {plan && <label className="source">
         <select aria-label="Guest list" disabled={loading || offline} value={wedding?.source ?? 'wedding'} onChange={e=>{
-          const sample = e.target.value
-          void load(()=>request({sample}))
+          const source = e.target.value
+          if (source==='wedding') select(sample)
+          else void load(()=>request({sample:source}))
         }}>
           <option value="wedding">400-guest wedding</option>
           <option value="mini">20-guest demo</option>
@@ -85,7 +95,7 @@ function App() {
     <main className="container">
       {offline && <p className="alert" role="status">You’re offline. {plan?
         'You can still review the open plan. Reconnect for new seating changes.':
-        'Reconnect to load a seating plan.'}</p>}
+        'The sample works offline. Reconnect for live seating changes.'}</p>}
       {plan && <div className="intro">
         <div>
           <h1 tabIndex={-1} ref={title}>Aarav <em>&amp;</em> Ananya</h1>
@@ -100,9 +110,9 @@ function App() {
       {error && !offline && <div className="alert"><ConflictNotice error={error}/>
         {plan ? <button className="icon" aria-label="Dismiss" onClick={()=>setError(undefined)}><X/></button> :
           restore && <><button onClick={()=>void load(initialEvent)}>Retry</button>
-          <button onClick={()=>void load(()=>request({sample:'wedding'}))}>Try the sample wedding</button></>}
+          <button onClick={()=>select(sample)}>Try the sample wedding</button></>}
       </div>}
-      {welcome && <Welcome offline={offline} waiting={loading} slow={slow} start={()=>void load(()=>request({sample:'wedding'}))}/>}
+      {welcome && <Welcome start={()=>select(sample)}/>}
       {loading && !welcome && <div role="status" className={'solving'+(plan?'':' initial-wait')}>
         <LoaderCircle className="spin"/><span>{slow?'Still solving…':'Solving…'}</span>
         {slow?'The first solve can take a little longer. You can leave this page open.':plan?'Checking tables and seating rules.':'Finding a table for every guest.'}
@@ -120,8 +130,8 @@ function App() {
           </div>
           {!saved && <span className="storage">Tab storage unavailable</span>}
         </div>
-        <Planner offline={offline} key={wedding.event_id+index} plan={plan} wedding={wedding} loading={loading} change={()=>show(1-index)}/>
-        <footer><Bloom/> <span>Fictional guest lists only · Plan available in this tab for 24 hours</span>
+        <Planner offline={offline} key={(wedding.event_id ?? 'sample')+index} plan={plan} wedding={wedding} loading={loading} change={()=>show(1-index)}/>
+        <footer><Bloom/> <span>Fictional guest lists only · {wedding.event_id===null?'Sample loaded on this device':'Plan available in this tab for 24 hours'}</span>
           <span>OR-Tools CP-SAT</span></footer>
       </> : null}
     </main>
