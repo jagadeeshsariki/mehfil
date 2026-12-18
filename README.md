@@ -58,7 +58,7 @@ flowchart LR
 
 The [browser audit](frontend/src/Evidence.tsx) checks the actual final assignment. With this sample, 400 guest-to-table checks + 40 seat limits + 40 wheelchair limits + 30 separation rules = **510**. This is a count of checks a planner could review manually. It measures neither solver iterations nor time saved. Elder warmth is a separate preference.
 
-## Run and deploy
+## Run locally
 
 From the repository root, use Node 22.12+, npm, Python 3.13, Docker with Linux arm64 support and AWS SAM CLI. The tested setup is Apple Silicon. Start the API and in-memory DynamoDB in one terminal.
 
@@ -73,15 +73,36 @@ npm --prefix frontend ci --ignore-scripts
 npm --prefix frontend run dev
 ```
 
-To deploy your own stack, use an authorized AWS CLI v2 profile in the selected Region. The following example uses Sydney. The script builds the image, deploys the SAM stack, tests the API and publishes the frontend. AWS usage can incur charges.
+## Deploy on your own AWS account
+
+Use the [local prerequisites](docs/OPERATIONS.md) and a current AWS CLI v2. Choose a new stack name in your selected AWS Region. Replace the three placeholders below. The live demo uses Sydney (`ap-southeast-2`).
 
 ```sh
-export AWS_PROFILE=mehfil AWS_REGION=ap-southeast-2
+export AWS_PROFILE="your-profile" AWS_REGION="your-region" STACK_NAME="your-stack-name"
 aws login --profile "$AWS_PROFILE" --region "$AWS_REGION"
+aws sts get-caller-identity --query Account --output text
 ./scripts/deploy.sh app
 ```
 
-See [operations](docs/OPERATIONS.md) for prerequisites, CSV format, browser verification, API behavior and cleanup.
+Check the account shown by the third command before running the last one. If your profile already has valid credentials, skip `aws login`. The deploy script builds the image, creates or updates the public stack without a confirmation prompt, runs API checks with fictional guests and publishes the frontend. Open the Amplify URL it prints. See [operations](docs/OPERATIONS.md) for stack outputs, testing and cleanup.
+
+## AWS usage and cost
+
+This demo runs within the [AWS Free Tier](https://aws.amazon.com/free/) on the Free plan. I verified its usage in AWS Billing and Cost Management.
+
+| Billing item | Demo usage |
+| --- | --- |
+| Billing period | `<start date to end date>` |
+| Lambda requests and compute | `<requests>` and `<GB-seconds>` |
+| API Gateway | `<requests>` |
+| DynamoDB | `<read units>` and `<write units>` |
+| Amplify Hosting | `<GB served>` |
+| CloudWatch Logs | `<GB ingested>` |
+| ECR images and S3 deployment artifacts | `<ECR GB-months>` and `<S3 GB-months>` |
+| Credits applied | `<USD>` |
+| Total after credits | `<USD>` |
+
+AWS SAM uses CloudFormation to deploy the resources and create the Lambda execution role. Costs on your account depend on traffic, storage, available credits and eligibility. Check Billing after deployment and [set a budget alert](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-create.html). An alert does not stop spending.
 
 ## Evidence and limits
 
@@ -99,6 +120,18 @@ The project currently allows **10 concurrent Lambda executions**. The gateway’
 - CSV imports accept at most 128 KiB. The event token lives in tab storage. Whoever holds that token can access the event. Expired plans become unavailable after 24 hours. DynamoDB deletes expired items asynchronously.
 - A loaded sample and saved replay can work offline. New solves and history reads need a connection.
 
+## About the author
+
+Sariki Jagadeesh
+
+Why I built this: <my own 2-3 sentences>
+
 ## Credits
 
-Built for [Winter Hacks](https://www.wemakedevs.org/aws/winter) with OpenAI Codex as the AI coding assistant. The event brief inspired the scenario. The project uses [Google OR-Tools](https://github.com/google/or-tools) (Apache 2.0), [React](https://github.com/facebook/react) and [Vite](https://github.com/vitejs/vite) (MIT), [TypeScript](https://github.com/microsoft/TypeScript) (Apache 2.0), [Lucide](https://lucide.dev/license) (ISC and MIT), and DM Sans and Cormorant Garamond via [Fontsource](https://fontsource.org/) (SIL OFL 1.1). See [third-party notices](docs/NOTICES.md).
+AI coding tools used: OpenAI Codex (implementation, tests, documentation). Designed, deployed and tested by Sariki Jagadeesh on his own AWS account.
+
+Built for [Winter Hacks](https://www.wemakedevs.org/aws/winter). The event brief inspired the scenario. The project uses [Google OR-Tools](https://github.com/google/or-tools) (Apache 2.0), [React](https://github.com/facebook/react) and [Vite](https://github.com/vitejs/vite) (MIT), [TypeScript](https://github.com/microsoft/TypeScript) (Apache 2.0), [Lucide](https://lucide.dev/license) (ISC and MIT), and DM Sans and Cormorant Garamond via [Fontsource](https://fontsource.org/) (SIL OFL 1.1). See [third-party notices](docs/NOTICES.md).
+
+## License
+
+[MIT License](LICENSE) · Copyright (c) 2026 Sariki Jagadeesh. Third-party components retain their respective licenses.

@@ -86,10 +86,10 @@ The local reliability check injects offline mode, a dropped request, rate limiti
 
 ## Deploy to the selected AWS project
 
-Use Sydney (`ap-southeast-2`) for this project. Sign in through the browser once, or again after expiry. Use your named AWS profile. No keys belong in this repository, Docker build context, or Vite environment.
+Replace the three placeholders with your own AWS CLI profile, selected Region and a new stack name. The demo uses Sydney (`ap-southeast-2`). Keep these variables set in the same shell for the following commands. If you use browser sign-in, run `aws login` once and again after expiry. No keys belong in this repository, Docker build context, or Vite environment.
 
 ```sh
-export AWS_PROFILE=mehfil AWS_REGION=ap-southeast-2
+export AWS_PROFILE="your-profile" AWS_REGION="your-region" STACK_NAME="your-stack-name"
 aws login --profile "$AWS_PROFILE" --region "$AWS_REGION"
 ```
 
@@ -105,14 +105,13 @@ For a brand-new stack, run the optional isolated native-library check first.
 ./scripts/deploy.sh app
 ```
 
-The script checks the profile and Docker, lints the SAM template, builds and deploys the image, runs the HTTP checks against the real API, and publishes the production bundle to the Amplify main branch. If only the static upload needs to be retried, run `./scripts/publish.sh`. The deployment reuses the existing `mehfil-slice1` stack name to preserve both public URLs. It manages the on-demand DynamoDB table in the same Region. It creates a public demo with synthetic data. CORS and throttling do not authenticate callers or impose a billing cap.
+The script checks the profile and Docker, lints the SAM template, builds and deploys the image, runs the HTTP checks against the real API, and publishes the production bundle to the Amplify main branch. If only the static upload needs to be retried, run `./scripts/publish.sh`. Reuse your chosen `STACK_NAME` for subsequent updates. The script applies changes without a confirmation prompt. It manages the on-demand DynamoDB table in the same Region. It creates a public demo with synthetic data. CORS and throttling do not authenticate callers or impose a billing cap.
 
 Retrieve the deployed URLs and recheck the public API using fictional test events. The test events expire like other demo data.
 
 ```sh
-export AWS_PROFILE=mehfil AWS_REGION=ap-southeast-2
-aws cloudformation describe-stacks --stack-name mehfil-slice1 --query 'Stacks[0].Outputs' --output table
-API=$(aws cloudformation describe-stacks --stack-name mehfil-slice1 --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue | [0]" --output text)
+aws cloudformation describe-stacks --stack-name "$STACK_NAME" --query 'Stacks[0].Outputs' --output table
+API=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue | [0]" --output text)
 python3 scripts/verify.py "$API"
 python3 scripts/benchmark.py "$API"
 ```
@@ -152,10 +151,11 @@ The [downloadable CSV](../frontend/public/wedding-400.csv) and [JSON seed](../ba
 
 ## Operations
 
-A quick check before recording is `GET /smoke`. This solves a tiny integer problem in the same Lambda. It writes nothing. The next request can still hit a cold worker.
+With your deployment variables set, run `GET /smoke` before recording. This solves a tiny integer problem in the same Lambda. It writes nothing. The next request can still hit a cold worker.
 
 ```sh
-curl -fsS https://9jsiciwb12.execute-api.ap-southeast-2.amazonaws.com/smoke
+API=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue | [0]" --output text)
+curl -fsS "$API/smoke"
 ```
 
 The first click reads [sample-plan.json](../frontend/src/sample-plan.json), an actual V1 solution with the plan only. Regenerating [the guest fixtures](../scripts/seed.py) does not update this snapshot. After a sample or solver change, solve the refreshed wedding and export only `plans[0]`. Exclude the session, token and event ID. Check the precomputed and live assignments agree before shipping.
@@ -167,5 +167,5 @@ A budget alert sends a notification. Usage can continue past the threshold. Revi
 Keep the live deployment until judging is finished. When you intend to remove it, use the following interactive command and review the deletion prompts, including its companion ECR resources. Check for remaining images or artifacts afterward. The shared SAM managed bucket may support other stacks.
 
 ```sh
-sam delete --stack-name mehfil-slice1 --profile mehfil --region ap-southeast-2
+sam delete --stack-name "$STACK_NAME" --profile "$AWS_PROFILE" --region "$AWS_REGION"
 ```

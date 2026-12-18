@@ -16,6 +16,6 @@ Amplify serves an interactive map with a precomputed first plan. When the organi
 
 The fictional wedding finished with 400 guests seated, 395 returning guests unchanged and all 510 assignment and rule checks passing. The solver proved one move was the minimum. Ten live rehearsals completed with a median of 4.39 seconds from RSVP click to result.
 
-**AI coding tool used** — OpenAI Codex assisted with implementation, tests and documentation.
+AI coding tools used: OpenAI Codex (implementation, tests, documentation). Designed, deployed and tested by Sariki Jagadeesh on his own AWS account.
 
 [Try Mehfil](https://main.dvlydevvmrie2.amplifyapp.com)

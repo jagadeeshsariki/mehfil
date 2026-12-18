@@ -28,3 +28,20 @@ node_modules/
 dist/
 .DS_Store
 *.log
+
+# Local assistant configuration
+AGENTS.md
+GEMINI.md
+.cursor/
+
+# Private submission notes and screenshots
+Mehfil-Submission/
+[Ss]creenshots/
+*.png
+*.jpg
+*.jpeg
+*.webp
+!docs/**/*.png
+!docs/**/*.jpg
+!docs/**/*.jpeg
+!docs/**/*.webp
