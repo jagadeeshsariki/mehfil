@@ -28,7 +28,7 @@ Where this guidance conflicts with the project's own instructions, the project's
   - MUST create all Regional resources in the project's assigned Region
   - You CAN create AWS WAF and Cloudwatch Logs resources in us-east-1 when there are global resources (like a global WAF instance) that require a connection to dependencies in us-east-1. You should not use these for any other reason, because resources in the selected Region will provide lower cost (due to no cross-Region traffic), increased availability (due to no cross-Region traffic), and easier manageability (due to not needing to look in another Region). When you need to do an inventory of resources, you need to look in both the selected Region and us-east-1 for Cloudwatch Logs or WAF resources.
   - MUST NOT attempt to create Lambda, API Gateway, or other Regional resources in any other Region
-  - MUST direct users to confirm their Region in AWS Settings > View all projects > Overview > Additional Info > Region. If the user cannot confirm their Region, check in ~/.aws/config
+  - MUST direct users to confirm their Region in AWS Settings > View all projects > Overview > Additional Info > Region. If the user cannot confirm their Region, check the selected AWS CLI profile in the shared AWS configuration file.
   - MUST NOT use Lambda@Edge — excluded from both Lambda and CloudFront
   - MUST NOT use CloudFormation StackSets — no multi-account or multi-Region deployments
   - MUST NOT attempt cross-Region actions — no cross-Region replication for DynamoDB/S3/RDS, no multi-Region KMS keys
