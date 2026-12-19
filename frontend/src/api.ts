@@ -46,6 +46,8 @@ export function remember({event_id,token}:Wedding) {
   } catch { return false }
 }
 
+export class ExpiredPlan extends Error {}
+
 export class SeatingConflict extends Error {
   conflicts: string[]
   constructor(conflicts: string[]) {
@@ -84,7 +86,7 @@ export async function request(body?: object, session?: Session, busy?:(retrying:
     } finally { busy?.(false) }
     if (overloaded()) throw Error('The seating service is still busy. Your plan is safe. Please try again in a moment.')
   }
-  if (res.status===404 && session) throw Error('This saved wedding is no longer available. Plans expire after 24 hours. Start a new sample or import your CSV again.')
+  if (res.status===404 && session) throw new ExpiredPlan('This saved wedding is no longer available. Plans expire after 24 hours. Open the sample or import your CSV again.')
   if (res.status>=500) throw Error('The seating service is temporarily unavailable. Try again in a moment.')
   if (!res.headers.get('content-type')?.includes('application/json')) throw Error('Check the API connection and try again.')
   const data = await res.json().catch(()=>null)

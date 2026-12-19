@@ -4,7 +4,7 @@ import { CalendarDays, Check, ChevronDown, Download, LoaderCircle, MapPin, Uploa
 import './style.css'
 import { Welcome } from './Welcome'
 import { Evidence } from './Evidence'
-import { sample, download, initialEvent, savedSession, remember, request, type Wedding } from './api'
+import { ExpiredPlan, sample, download, initialEvent, savedSession, remember, request, type Wedding } from './api'
 import { ImportGuests } from './ImportGuests'
 import { ConflictNotice } from './Conflict'
 import { Bloom } from './Decor'
@@ -25,6 +25,7 @@ function App() {
   const [saved, setSaved] = useState(true)
   const plan = wedding?.plans[index]
   const welcome = !restore && !wedding
+  const expired = error instanceof ExpiredPlan
 
   useEffect(()=>{
     if (!loading) { setSlow(false); return }
@@ -75,6 +76,11 @@ function App() {
     else if (wedding && i===1) void load(()=>addLate(wedding))
   }
   useEffect(() => { if(restore) void load(()=>initialEvent(setBusy)) }, [restore])
+  const openSample = <>
+    {(wedding?.source==='csv' || (!wedding && restore)) &&
+      <span>Opening the sample replaces the saved wedding in this tab.</span>}
+    <button disabled={loading} onClick={()=>select(sample)}>Open the sample</button>
+  </>
   return <>
     <header><div className="container nav">
       <div className="brand"><Bloom/>Mehfil</div>
@@ -94,9 +100,12 @@ function App() {
       {plan && <button className="outline" aria-label="Save JSON" disabled={!plan||loading} onClick={()=>plan&&download(plan)}><Download/> Save <span>JSON</span></button>}
     </div></header>
     <main className="container">
-      {offline && <p className="alert" role="status">You’re offline. {plan?
-        'You can still review the open plan. Reconnect for new seating changes.':
-        'The sample works offline. Reconnect for live seating changes.'}</p>}
+      {offline && <div className="alert" role="status">
+        <p>You’re offline. {plan?
+          'You can still review the open plan. Reconnect for new seating changes.':
+          'The sample works offline. Reconnect for live seating changes.'}</p>
+        {!welcome && wedding?.event_id!==null && openSample}
+      </div>}
       {plan && <div className="intro">
         <div>
           <h1 tabIndex={-1} ref={title}>Aarav <em>&amp;</em> Ananya</h1>
@@ -109,11 +118,11 @@ function App() {
         </div>}
       </div>}
       {error && !offline && <div className="alert"><ConflictNotice error={error}/>
-        {plan ? <button className="icon" aria-label="Dismiss" onClick={()=>setError(undefined)}><X/></button> :
-          restore && <><button onClick={()=>void load(()=>initialEvent(setBusy))}>Retry</button>
-          <button onClick={()=>select(sample)}>Try the sample wedding</button></>}
+        {!plan && restore && <button onClick={()=>void load(()=>initialEvent(setBusy))}>Retry</button>}
+        {(expired || (!plan && restore)) && openSample}
+        {plan && !expired && <button className="icon" aria-label="Dismiss" onClick={()=>setError(undefined)}><X/></button>}
       </div>}
-      {welcome && <Welcome start={()=>select(sample)}/>}
+      {welcome && <Welcome offline={offline} start={()=>select(sample)}/>}
       {loading && !welcome && <div role="status" className={'solving'+(plan?'':' initial-wait')}>
         <LoaderCircle className="spin"/><span>{busy?'Busy, retrying…':slow?'Still solving…':'Solving…'}</span>
         {busy?'You can leave this page open.':slow?'The first solve can take a little longer. You can leave this page open.':plan?'Checking tables and seating rules.':'Finding a table for every guest.'}
@@ -131,7 +140,7 @@ function App() {
           </div>
           {!saved && <span className="storage">Tab storage unavailable</span>}
         </div>
-        <Planner offline={offline} key={(wedding.event_id ?? 'sample')+index} plan={plan} wedding={wedding} loading={loading} change={()=>show(1-index)}/>
+        <Planner expired={expired} offline={offline} key={(wedding.event_id ?? 'sample')+index} plan={plan} wedding={wedding} loading={loading} change={()=>show(1-index)}/>
         <footer><Bloom/> <span>Fictional guest lists only · {wedding.event_id===null?'Sample loaded on this device':'Plan available in this tab for 24 hours'}</span>
           <span>OR-Tools CP-SAT</span></footer>
       </> : null}

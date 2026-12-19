@@ -34,11 +34,11 @@ function TableList({tables,query,open}:{tables:Group[],query:string,open:(id:str
   </div>
 }
 
-type Props = {offline:boolean,wedding:Wedding,plan:Plan,loading:boolean,change:()=>void}
+type Props = {offline:boolean,expired:boolean,wedding:Wedding,plan:Plan,loading:boolean,change:()=>void}
 const filters = {...zones, 'Accessible':Accessibility, 'Open seats':CircleDashed}
 type Filter = keyof typeof filters
 
-export function Planner({wedding,plan,loading,change,offline}:Props) {
+export function Planner({wedding,plan,loading,change,offline,expired}:Props) {
   const [search,setSearch]=useState('')
   const [filter,setFilter]=useState<Filter>()
   const [changes,setChanges]=useState(false)
@@ -115,7 +115,7 @@ export function Planner({wedding,plan,loading,change,offline}:Props) {
       </div>
     </>}
     </section>
-    <Story offline={offline} wedding={wedding} plan={plan} loading={loading} change={change} index={index} showMove={showMove} open={setOpened}/>
+    <Story offline={offline || expired} wedding={wedding} plan={plan} loading={loading} change={change} index={index} showMove={showMove} open={setOpened}/>
     <Checks plan={plan} offline={offline}/>
     {selected && <TableDetails group={selected} query={query} plan={plan} close={()=>setOpened('')} go={t=>setOpened(t.id)}/>}
   </div>
