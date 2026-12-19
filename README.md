@@ -19,7 +19,7 @@ Mehfil helps family organizers and wedding planners keep as many promises as pos
 
 ## Why one move is necessary
 
-Genda has three free seats and Gulab has one. **Only Genda has an available wheelchair space.** Nirmala needs it, and she must sit apart from Vijay, who is already at Genda. With everyone fixed, Nirmala has no legal seat. Moving Vijay to Gulab opens a fourth seat at Genda, so the Mehtas can sit together. Zero moves cannot work and one works. That proves the minimum for this wedding.
+Genda has three free seats and Gulab has one. **Both open wheelchair positions are at Genda.** Nirmala needs one, and she must sit apart from Vijay, who is already at Genda. With everyone fixed, Nirmala has no legal seat. Moving Vijay to Gulab opens a fourth seat at Genda, so the Mehtas can sit together. Zero moves cannot work and one works. That proves the minimum for this wedding.
 
 ## Architecture
 
@@ -88,21 +88,9 @@ Check the account shown by the third command before running the last one. If you
 
 ## AWS usage and cost
 
-This demo runs within the [AWS Free Tier](https://aws.amazon.com/free/) on the Free plan. I verified its usage in AWS Billing and Cost Management.
+The demo runs in Sydney on an AWS Free plan. Charges depend on usage, storage and available credits.
 
-| Billing item | Demo usage |
-| --- | --- |
-| Billing period | `<start date to end date>` |
-| Lambda requests and compute | `<requests>` and `<GB-seconds>` |
-| API Gateway | `<requests>` |
-| DynamoDB | `<read units>` and `<write units>` |
-| Amplify Hosting | `<GB served>` |
-| CloudWatch Logs | `<GB ingested>` |
-| ECR images and S3 deployment artifacts | `<ECR GB-months>` and `<S3 GB-months>` |
-| Credits applied | `<USD>` |
-| Total after credits | `<USD>` |
-
-AWS SAM uses CloudFormation to deploy the resources and create the Lambda execution role. Costs on your account depend on traffic, storage, available credits and eligibility. Check Billing after deployment and [set a budget alert](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-create.html). An alert does not stop spending.
+AWS SAM uses CloudFormation to deploy the resources and create the Lambda execution role. Check Billing after deployment and [set a budget alert](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-create.html). An alert does not stop spending.
 
 ## Evidence and limits
 
@@ -123,8 +111,6 @@ The project currently allows **10 concurrent Lambda executions**. The gateway’
 ## About the author
 
 Sariki Jagadeesh
-
-Why I built this: <my own 2-3 sentences>
 
 ## Credits
 

@@ -71,7 +71,7 @@ NODE_PATH="$PW_DIR/node_modules" node scripts/test-mobile.cjs
 NODE_PATH="$PW_DIR/node_modules" node scripts/test-reliability.cjs
 ```
 
-To check the live deployment with the same temporary Playwright installation, run the following in the same terminal. Both tests start Chrome with a fresh, isolated browser context. They use synthetic guest lists that expire under the demo's normal retention policy.
+To check the live deployment with the same temporary Playwright installation, run the following in the same terminal. All three scripts open fresh, isolated Chrome contexts. They use synthetic guest lists that expire under the demo's normal retention policy.
 
 ```sh
 URL=https://main.dvlydevvmrie2.amplifyapp.com
