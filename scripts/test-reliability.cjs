@@ -59,6 +59,24 @@ const assert = require('node:assert/strict')
     assert.equal(calls,4)
     assert.equal(posts,1)
     assert.equal(await p.locator('.chair.free').count(),4)
+
+    // Keep the acknowledged V1 when a plausible V2 breaks hard rules.
+    const session=()=>p.evaluate(()=>sessionStorage.getItem('mehfil.event.v2'))
+    const original=await session()
+    await p.route('**/rsvp',async route=>{
+      const response=await route.fetch()
+      const data=await response.json()
+      const seats=data.plans[1].assignments
+      ;[seats.g007,seats.g001]=[seats.g001,seats.g007]
+      await route.fulfill({response,json:data})
+    },{times:1})
+    await rsvp.click()
+    await p.getByText(/failed its checks/).waitFor()
+    assert.ok(original && await session()===original,'Invalid response replaced the session')
+    assert.equal(await p.locator('.chair.free').count(),4)
+    assert.equal(await p.locator('.verdict').count(),0)
+    assert.match(await p.locator('.manual').innerText(),/505 of 505/)
+
     await rsvp.click()
     await p.getByText('Busy, retrying…',{exact:true}).waitFor()
     await button('Replay move').waitFor()

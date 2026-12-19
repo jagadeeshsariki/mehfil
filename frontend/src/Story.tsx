@@ -4,7 +4,7 @@ import { Accessibility, ArrowRight, CircleCheck, Flame, LoaderCircle,
 import type { Wedding, Plan } from './api'
 import { groupTables, number, type Group } from './seating'
 import { Rangoli } from './Decor'
-import { audit } from './Evidence'
+import { validatePlan } from './validation'
 import { ConflictDemo } from './Conflict'
 
 type StoryProps = {
@@ -75,16 +75,15 @@ export function Story({wedding,plan,loading,change,index,showMove,open,offline}:
 
 export function Checks({plan,offline}:{plan:Plan,offline:boolean}) {
   const [conflict,setConflict] = useState(false)
-  const m = plan.metrics
+  const result = validatePlan(plan)
   const total = plan.guests.length
   const wheel = plan.guests.filter(g=>g.wheelchair).length
   const pairs = plan.never_together.length
-  const {checks,broken}=audit(plan)
   const items = [
-    {Icon:UsersRound, label:'Guests seated', value:total, goal:total},
-    {Icon:Flame, label:'Elders near heaters', value:m.warm_elders, goal:m.elders},
-    {Icon:Accessibility, label:'Wheelchair needs met', value:wheel, goal:wheel},
-    {Icon:UserRoundMinus, label:'Pairs kept apart', value:pairs, goal:pairs}
+    {Icon:UsersRound, label:'Guests seated', value:result.seated, goal:total},
+    {Icon:Flame, label:'Elders near heaters', value:result.warm, goal:result.elders},
+    {Icon:Accessibility, label:'Wheelchair needs met', value:result.wheelchair, goal:wheel},
+    {Icon:UserRoundMinus, label:'Pairs kept apart', value:result.separated, goal:pairs}
   ]
   return <section className="checks">
     <div className="check-head"><h2>Plan check</h2><ShieldCheck/></div>
@@ -92,7 +91,7 @@ export function Checks({plan,offline}:{plan:Plan,offline:boolean}) {
       <Icon/><span>{label}</span><b>{value} <small>/ {goal}</small></b>{goal===value?<CircleCheck/>:<TriangleAlert/>}
     </li>)}</ul>
     <div className="manual"><b>Compare to manual seating</b>
-      <p>{checks-broken} of {checks} checks passed across {total} assignments, {plan.tables.length*2} table limits and {pairs} separation rules.</p>
+      <p>{result.passed} of {result.checks} checks passed across {total} assignments, {plan.tables.length*2} table limits and {pairs} separation rules.</p>
     </div>
     {plan.tables.length===40 && <button className="link test" disabled={offline} onClick={()=>setConflict(true)}>
       Test a conflict <ArrowRight/></button>}

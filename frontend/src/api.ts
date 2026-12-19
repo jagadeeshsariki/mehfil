@@ -1,3 +1,4 @@
+import { validatePlan } from './validation'
 import precomputed from './sample-plan.json'
 
 export type Guest = {
@@ -9,10 +10,10 @@ export type Table = {
 }
 export type Plan = {
   guests: Guest[], tables: Table[], assignments: Record<string, string>,
-  quality: 'proven_optimal' | 'best_found', never_together: [string, string][],
+  status: 'OPTIMAL' | 'FEASIBLE', quality: 'proven_optimal' | 'best_found', never_together: [string, string][],
   version: number, created_at: number, late_count: number,
   moved_guests: {id: string, name: string, from: string, to: string, reasons: string[]}[],
-  metrics: {elapsed_ms: number, spare_seats: number, spare_accessible: number, warm_elders: number, elders: number}
+  metrics: {moves: number, elapsed_ms: number, spare_seats: number, spare_accessible: number, warm_elders: number, elders: number}
 }
 export type Sample = 'wedding' | 'mini'
 export type Session = {event_id: string, token: string}
@@ -23,7 +24,7 @@ export const sample:Preview = {
   event_id:null, token:null, source:'wedding', requestId:null, read:false,
   plans:[precomputed as unknown as Plan]
 }
-if (!complete(sample.plans[0])) throw Error('Incomplete sample file')
+validatePlan(sample.plans[0])
 export type Wedding = LiveWedding | Preview
 
 const api = import.meta.env.VITE_API_URL || '/api'
@@ -51,17 +52,6 @@ export class SeatingConflict extends Error {
     super(conflicts.join(' '))
     this.conflicts = conflicts
   }
-}
-
-// Reject incomplete results before replacing a usable plan or its session.
-function complete(plan:Plan) {
-  if (!plan?.guests?.length || !plan.tables?.length || !plan.assignments ||
-      !Array.isArray(plan.moved_guests) || !Array.isArray(plan.never_together) ||
-      !Number.isFinite(plan.metrics?.elapsed_ms) ||
-      !['proven_optimal','best_found'].includes(plan.quality)) return false
-  const ids = new Set(plan.tables.map(t=>t.id))
-  return plan.guests.every(g=>ids.has(plan.assignments[g.id])) &&
-    plan.moved_guests.every(m=>ids.has(m.from) && ids.has(m.to))
 }
 
 export async function request(body?: object, session?: Session, busy?:(retrying:boolean)=>void): Promise<LiveWedding> {
@@ -104,9 +94,14 @@ export async function request(body?: object, session?: Session, busy?:(retrying:
     if (res.status===400 && body && 'csv' in body && typeof data.error==='string') throw Error(data.error)
     throw Error('We couldn’t load that plan. Please try again or open a new sample.')
   }
-  if (!Array.isArray(data.plans) || !data.plans.length || !data.plans.every(complete) ||
+  if (!Array.isArray(data.plans) || !data.plans.length || data.plans.length>2 ||
+      (session && body && data.plans.length!==2) || (session && data.event_id!==session.event_id) ||
       !data.event_id || !(session?.token || data.token))
     throw Error('No complete seating plan arrived. Please try again.')
+  for (const [index,plan] of data.plans.entries()) {
+    if (plan?.version!==index+1) throw Error('No complete seating plan arrived. Please try again.')
+    validatePlan(plan,index===1 ? data.plans[0] : undefined)
+  }
   return {...data, token: session?.token ?? data.token, requestId:res.headers.get('apigw-requestid'), read:!body}
 }
 
