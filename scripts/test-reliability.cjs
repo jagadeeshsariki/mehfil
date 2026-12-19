@@ -16,8 +16,11 @@ const assert = require('node:assert/strict')
       await p.locator('.alert[role=status]').waitFor({state:flag?'visible':'hidden'})
     }
     await p.goto('http://127.0.0.1:5173')
+    // Vite can finish navigation before React mounts the first tab stop.
+    const first=button('Import CSV')
+    await first.waitFor()
     await p.keyboard.press('Tab')
-    assert.ok(await button('Import CSV').evaluate(el=>el===document.activeElement))
+    assert.ok(await first.evaluate(el=>el===document.activeElement))
     await offline(true)
     let calls=0
     await p.route('**/api/events',r=>{
@@ -31,7 +34,7 @@ const assert = require('node:assert/strict')
     await rsvp.waitFor()
     assert.equal(calls,0)
     await offline(false)
-    assert.ok(await p.locator('h1').evaluate(el=>el===document.activeElement))
+    await p.locator('h1:focus').waitFor()
     await p.getByRole('searchbox').fill('unlisted family')
     await p.locator('.empty').waitFor()
     await button('Clear filters').click()
@@ -138,17 +141,24 @@ const assert = require('node:assert/strict')
     await p.reload()
     await rsvp.waitFor()
     assert.equal(calls,beforeExpiry)
+    // Let restoration finish moving focus and laying out the target before clicking.
+    await p.locator('h1:focus').waitFor()
+    await p.evaluate(()=>document.fonts.ready)
     let attempts=0
     await p.route('**/api/events',r=>{
       attempts++
       return r.fulfill({status:503,json:{message:'internal debug'}})
     })
-    await rsvp.click()
-    await p.getByText(/still busy/).waitFor()
+    await Promise.all([
+      p.waitForResponse(r=>r.url().endsWith('/api/events') && r.status()===503 && attempts===4),
+      p.getByText('Busy, retrying…',{exact:true}).waitFor(),
+      rsvp.click()
+    ])
+    await p.getByRole('alert').filter({hasText:/still busy/}).waitFor()
     assert.equal(attempts,4)
     assert.doesNotMatch(await p.locator('body').innerText(),/internal debug|503/)
     assert.ok(await rsvp.isEnabled())
     assert.deepEqual(errors,[])
-    console.log('PASS offline, empty CSV and plan, keyboard, rate limiting, dropped RSVP, local replay and expired plans')
+    console.log('PASS keyboard, empty inputs, invalid V2, retries, dropped RSVP, replay, expiry and offline recovery')
   } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
